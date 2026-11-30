@@ -6,7 +6,7 @@ import { cn } from "../../lib/cn.js";
  * columns: [{ key, header, render(row), className, align: "right" | undefined,
  *             mobile: "title" | "subtitle" | "aside" | "meta" | "action" | "hidden" }]
  * - title/subtitle: arriba a la izquierda de la tarjeta
- * - aside: arriba a la derecha (ej. la etiqueta de estado)
+ * - aside: arriba a la derecha, apilados uno debajo del otro (orden con `asideOrder`, menor primero)
  * - meta: pares etiqueta/valor debajo
  * - action: pie de la tarjeta
  * rowClassName(row): clase extra por fila (ej. fondo de morosos)
@@ -76,11 +76,15 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClas
                   </div>
                 ))}
               </div>
-              {by("aside").map((c) => (
-                <div key={c.key} className="shrink-0">
-                  {value(c, row)}
+              {by("aside").length > 0 && (
+                <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+                  {by("aside")
+                    .sort((a, b) => (a.asideOrder ?? 0) - (b.asideOrder ?? 0))
+                    .map((c) => (
+                      <div key={c.key}>{value(c, row)}</div>
+                    ))}
                 </div>
-              ))}
+              )}
             </div>
             {by("meta").length > 0 && (
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">

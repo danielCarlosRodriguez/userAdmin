@@ -78,9 +78,11 @@ export default function Usuarios() {
     {
       key: "plan",
       header: "Plan",
-      mobile: "meta",
+      // En celular, arriba a la derecha debajo del estado de pago (alineado a la derecha)
+      mobile: "aside",
+      asideOrder: 2,
       render: (u) => (
-        <span className="flex flex-col items-start">
+        <span className="flex flex-col items-end md:items-start">
           <PlanChip plan={u.plan} plain />
           <span className="num text-xs text-muted">{formatMonto(u.cuotaMensual)} / mes</span>
         </span>
@@ -107,6 +109,7 @@ export default function Usuarios() {
       key: "cuota",
       header: "Estado de pago",
       mobile: "aside",
+      asideOrder: 1,
       // Considera todos los meses impagos desde el alta (no solo el actual).
       // A los dados de baja no se les cobra: no tiene sentido mostrar el estado de pago.
       render: (u) =>
