@@ -1,4 +1,4 @@
-import { hoy, parseMonto } from "./format.js";
+import { hoy } from "./format.js";
 
 // Mismas reglas que el servidor (api/_lib/validate.js), para avisar antes de enviar.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -13,7 +13,7 @@ export const USUARIO_VACIO = {
   email: "",
   telefono: "",
   fechaAlta: "",
-  cuotaMensual: "",
+  planId: "",
   notas: "",
 };
 
@@ -36,9 +36,7 @@ export function validarUsuario(v) {
   if (t("fechaNacimiento") && t("fechaNacimiento") > hoy()) errores.fechaNacimiento = "No puede ser una fecha futura";
   if (!t("fechaAlta")) errores.fechaAlta = "Indicá la fecha de alta";
 
-  const cuota = parseMonto(t("cuotaMensual"));
-  if (t("cuotaMensual") === "") errores.cuotaMensual = "Ingresá la cuota mensual";
-  else if (cuota === null || cuota < 0) errores.cuotaMensual = "Ingresá un monto válido (ej.: 1500)";
+  if (!t("planId")) errores.planId = "Elegí un plan";
 
   if (t("notas").length > 500) errores.notas = "Máximo 500 caracteres";
 
@@ -52,7 +50,7 @@ export function validarUsuario(v) {
       email: t("email"),
       telefono: t("telefono"),
       fechaAlta: t("fechaAlta"),
-      cuotaMensual: cuota,
+      planId: t("planId"),
       notas: t("notas"),
     },
   };
@@ -68,7 +66,7 @@ export function usuarioAFormulario(u) {
     email: u.email ?? "",
     telefono: u.telefono ?? "",
     fechaAlta: u.fechaAlta ?? "",
-    cuotaMensual: u.cuotaMensual != null ? String(u.cuotaMensual) : "",
+    planId: u.planId ?? "",
     notas: u.notas ?? "",
   };
 }

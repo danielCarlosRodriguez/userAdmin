@@ -1,9 +1,11 @@
 import { useId, useRef, useState } from "react";
+import { Link } from "react-router";
 import { Save } from "lucide-react";
 import Button from "../ui/Button.jsx";
 import Card from "../ui/Card.jsx";
-import Field, { Input, Textarea } from "../ui/Field.jsx";
-import { hoy } from "../../lib/format.js";
+import Field, { Input, Select, Textarea } from "../ui/Field.jsx";
+import { formatMonto, hoy } from "../../lib/format.js";
+import { useApi } from "../../lib/useApi.js";
 import { validarUsuario } from "../../lib/validarUsuario.js";
 
 /** Bloque del formulario: título a la izquierda en escritorio, arriba en celular. */
@@ -30,6 +32,19 @@ export default function UsuarioForm({ initial, onSubmit, onCancel, submitLabel =
   const [general, setGeneral] = useState("");
   const [saving, setSaving] = useState(false);
   const formRef = useRef(null);
+
+  // Planes: se ofrecen los activos, más el actual del usuario si está archivado (para poder conservarlo).
+  const { data: planesData } = useApi("/plans");
+  const planes = planesData?.items ?? null;
+  const planesElegibles = planes?.filter((p) => p.activo || p.id === initial.planId) ?? [];
+  const elegido = planes?.find((p) => p.id === values.planId);
+  const planHint = planes && planesElegibles.length === 0 ? (
+    <>Todavía no hay planes. <Link to="/planes" className="font-semibold text-accent-text underline">Creá uno en Planes</Link>.</>
+  ) : elegido ? (
+    <>Cuota mensual: <strong className="num text-ink">{formatMonto(elegido.precio)}</strong></>
+  ) : (
+    "La cuota mensual es el precio del plan."
+  );
 
   const set = (k) => (e) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
@@ -90,9 +105,20 @@ export default function UsuarioForm({ initial, onSubmit, onCancel, submitLabel =
           {field("email", "Email", { type: "email", autoComplete: "email", placeholder: "nombre@correo.com" })}
         </Seccion>
 
-        <Seccion title="Membresía" description="Desde cuándo paga y cuánto">
+        <Seccion title="Membresía" description="Desde cuándo paga y con qué plan">
           {field("fechaAlta", "Fecha de alta", { type: "date" }, { required: true, hint: "Desde este mes se le cobra la cuota." })}
-          {field("cuotaMensual", "Cuota mensual ($)", { inputMode: "decimal", className: "num", placeholder: "1500" }, { required: true })}
+          <Field label="Plan" required error={errors.planId} hint={planHint}>
+            {(p) => (
+              <Select {...p} name="planId" value={values.planId} onChange={set("planId")} disabled={!planes}>
+                <option value="">{planes ? "Elegí un plan…" : "Cargando planes…"}</option>
+                {planesElegibles.map((pl) => (
+                  <option key={pl.id} value={pl.id}>
+                    {pl.nombre} · {formatMonto(pl.precio)}{pl.activo ? "" : " (archivado)"}
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
           {field("notas", "Notas", { rows: 3, placeholder: "Algo a tener en cuenta (horario, descuento, etc.)" }, { as: "textarea", className: "sm:col-span-2" })}
         </Seccion>
       </Card>

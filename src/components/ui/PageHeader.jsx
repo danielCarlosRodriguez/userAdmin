@@ -1,5 +1,5 @@
 /** Título de página + descripción + acciones. En celular las acciones bajan debajo del título. */
-export default function PageHeader({ title, description, eyebrow, actions }) {
+export default function PageHeader({ title, description, eyebrow, actions, actionsClassName }) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
@@ -7,7 +7,7 @@ export default function PageHeader({ title, description, eyebrow, actions }) {
         <h1 className="text-2xl font-bold tracking-tight text-balance sm:text-[1.75rem]">{title}</h1>
         {description && <p className="mt-1 max-w-[65ch] text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2 sm:shrink-0">{actions}</div>}
+      {actions && <div className={actionsClassName ?? "flex flex-wrap gap-2 sm:shrink-0"}>{actions}</div>}
     </div>
   );
 }

@@ -1,14 +1,15 @@
 import { getCollections } from "../_lib/db.js";
-import { handler, HttpError, json, readJson, searchParams } from "../_lib/http.js";
+import { handler, HttpError, json, parseObjectId, readJson, searchParams } from "../_lib/http.js";
 import { validateMember } from "../_lib/validate.js";
 import { currentPeriodo, isPeriodo } from "../_lib/periodo.js";
 import { estadoCuota, pagosPorMiembro, toMember } from "../_lib/cuotas.js";
+import { mapaPlanes, planAsignable } from "../_lib/planes.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FILTROS_CUOTA = ["al_dia", "pendiente", "moroso"];
 
 /**
- * GET /api/members?q=&estado=activo|inactivo&cuota=al_dia|pendiente|moroso&periodo=YYYY-MM&page=1&limit=20
+ * GET /api/members?q=&estado=activo|inactivo&cuota=al_dia|pendiente|moroso&plan=<id>&periodo=YYYY-MM&page=1&limit=20
  */
 export const GET = handler(async (request) => {
   const params = searchParams(request);
@@ -25,13 +26,15 @@ export const GET = handler(async (request) => {
 
   const filter = {};
   if (estado) filter.estado = estado;
+  if (params.get("plan")) filter.planId = parseObjectId(params.get("plan"));
   if (q) {
     const re = new RegExp(escapeRegex(q), "i");
     const doc = q.replace(/[.\-\s]/g, "");
     filter.$or = [{ nombre: re }, { apellido: re }, { email: re }, ...(doc ? [{ documento: new RegExp(escapeRegex(doc), "i") }] : [])];
   }
 
-  const { members, payments } = await getCollections();
+  const { members, payments, plans } = await getCollections();
+  const planes = await mapaPlanes(plans);
   const sort = { apellido: 1, nombre: 1 };
 
   let docs;
@@ -56,7 +59,7 @@ export const GET = handler(async (request) => {
   }
 
   return json({
-    items: docs.map(({ m, cuota }) => ({ ...toMember(m), cuota })),
+    items: docs.map(({ m, cuota }) => ({ ...toMember(m, planes), cuota })),
     total,
     page,
     limit,
@@ -67,6 +70,9 @@ export const GET = handler(async (request) => {
 /** POST /api/members — inscripción */
 export const POST = handler(async (request) => {
   const data = validateMember(await readJson(request));
+  const { members, plans } = await getCollections();
+  const plan = await planAsignable(plans, data.planId);
+  data.cuotaMensual = plan.precio; // la cuota la fija el plan
   const now = new Date();
   const doc = {
     email: null,
@@ -78,7 +84,6 @@ export const POST = handler(async (request) => {
     createdAt: now,
     updatedAt: now,
   };
-  const { members } = await getCollections();
   const { insertedId } = await members.insertOne(doc);
-  return json(toMember({ _id: insertedId, ...doc }), 201);
+  return json(toMember({ _id: insertedId, ...doc }, await mapaPlanes(plans)), 201);
 });

@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { Banknote, ChevronLeft, ChevronRight, Pencil, RotateCcw, Undo2, UserX } from "lucide-react";
 import RegistrarPagoModal from "../../components/cuotas/RegistrarPagoModal.jsx";
 import AnularPagoModal from "../../components/cuotas/AnularPagoModal.jsx";
+import PlanChip from "../../components/planes/PlanChip.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Card from "../../components/ui/Card.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
@@ -200,7 +201,13 @@ export default function UsuarioDetalle() {
             <EstadoBadge estado={cuota.estado} meses={cuota.mesesAdeudados} />
           </div>
           <dl className="grid grid-cols-2 gap-4">
-            <Dato label="Cuota mensual"><span className="num text-lg font-semibold">{formatMonto(u.cuotaMensual)}</span></Dato>
+            <Dato label="Plan" className="col-span-2">
+              <span className="flex flex-wrap items-center gap-2">
+                <PlanChip plan={u.plan} />
+                <span className="num text-lg font-semibold">{formatMonto(u.cuotaMensual)}</span>
+                <span className="text-sm text-muted">/ mes</span>
+              </span>
+            </Dato>
             <Dato label="Pago del mes">
               {cuota.pagoDelMes ? <span className="num">{formatFecha(cuota.pagoDelMes.fechaPago)}</span> : activo ? "Sin pagar" : null}
             </Dato>

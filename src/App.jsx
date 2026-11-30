@@ -8,6 +8,7 @@ import Login from "./pages/Login.jsx";
 import Resumen from "./pages/Resumen.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
 import Cuotas from "./pages/Cuotas.jsx";
+import Planes from "./pages/Planes.jsx";
 import Usuarios from "./pages/usuarios/Usuarios.jsx";
 import UsuarioNuevo from "./pages/usuarios/UsuarioNuevo.jsx";
 import UsuarioDetalle from "./pages/usuarios/UsuarioDetalle.jsx";
@@ -40,6 +41,7 @@ export default function App() {
                 <Route path="usuarios/:id" element={<UsuarioDetalle />} />
                 <Route path="usuarios/:id/editar" element={<UsuarioEditar />} />
                 <Route path="cuotas" element={<Cuotas />} />
+                <Route path="planes" element={<Planes />} />
                 {Estilo && (
                   <Route
                     path="estilo"

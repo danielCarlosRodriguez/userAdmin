@@ -2,21 +2,25 @@
 // Son ficticios pero realistas. Quedan marcados con `demo: true` para poder borrarlos.
 //
 //   npm run seed:demo           → carga los datos de ejemplo
-//   npm run seed:demo:borrar    → borra SOLO los socios de ejemplo y sus pagos
+//   npm run seed:demo:borrar    → borra SOLO los socios de ejemplo, sus pagos y los planes de ejemplo sin uso
 import { existsSync } from "node:fs";
 
 for (const f of [".env.local", ".env"]) if (existsSync(f)) process.loadEnvFile(f);
 const { getCollections, getDb } = await import("../api/_lib/db.js");
 const { today, addMonths, periodosEntre } = await import("../api/_lib/periodo.js");
+const { NOMBRES_POR_PRECIO } = await import("./planes-sugeridos.js");
 
-const { members, payments } = await getCollections();
+const { members, payments, plans } = await getCollections();
 const dbName = (await getDb()).databaseName;
 
 if (process.argv.includes("--borrar")) {
   const ids = (await members.find({ demo: true }, { projection: { _id: 1 } }).toArray()).map((m) => m._id);
   const p = await payments.deleteMany({ memberId: { $in: ids } });
   const m = await members.deleteMany({ demo: true });
-  console.log(`Base "${dbName}": borrados ${m.deletedCount} socios de ejemplo y ${p.deletedCount} pagos.`);
+  // Planes de ejemplo que ya nadie usa
+  const enUso = await members.distinct("planId");
+  const pl = await plans.deleteMany({ demo: true, _id: { $nin: enUso } });
+  console.log(`Base "${dbName}": borrados ${m.deletedCount} socios de ejemplo, ${p.deletedCount} pagos y ${pl.deletedCount} planes de ejemplo.`);
   process.exit(0);
 }
 
@@ -43,6 +47,18 @@ function cedula() {
   const pesos = [2, 9, 8, 7, 6, 3, 4];
   const suma = [...base].reduce((acc, d, i) => acc + Number(d) * pesos[i], 0);
   return base + ((10 - (suma % 10)) % 10);
+}
+
+// Planes de ejemplo (si ya existe uno con ese nombre, se reutiliza)
+const planPorPrecio = new Map();
+for (const [precio, p] of Object.entries(NOMBRES_POR_PRECIO)) {
+  const nombreKey = p.nombre.toLocaleLowerCase("es");
+  let plan = await plans.findOne({ nombreKey });
+  if (!plan) {
+    const doc = { ...p, nombreKey, precio: Number(precio), activo: true, demo: true, createdAt: new Date(), updatedAt: new Date() };
+    plan = { _id: (await plans.insertOne(doc)).insertedId, ...doc };
+  }
+  planPorPrecio.set(Number(precio), plan);
 }
 
 const hoy = today();
@@ -86,7 +102,8 @@ for (const perfil of PERFILES) {
     fechaAlta = `${addMonths(actual, -between(2, 14))}-${pad(between(1, 28))}`;
   }
 
-  const cuotaMensual = pick([1200, 1500, 1500, 1500, 1800, 2000]);
+  const plan = planPorPrecio.get(pick([1200, 1500, 1500, 1500, 1800, 2000]));
+  const cuotaMensual = plan.precio;
   const anioNac = between(1958, 2008);
   const tieneEmail = rand() < 0.75;
   const nota = rand() < 0.35 ? pick(NOTAS) : "";
@@ -99,6 +116,7 @@ for (const perfil of PERFILES) {
     email: tieneEmail ? `${sinTildes(nombre)}.${sinTildes(apellido).replace(/\s/g, "")}${between(1, 99)}@ejemplo.com.uy` : null,
     telefono: `09${between(1, 9)} ${between(100, 999)} ${between(100, 999)}`,
     fechaAlta,
+    planId: plan._id,
     cuotaMensual,
     notas: nota || null,
     estado: perfil === "baja" ? "inactivo" : "activo",

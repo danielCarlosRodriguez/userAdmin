@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { LayoutDashboard, Users, Wallet, UserPlus, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Wallet, Layers, UserPlus, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { cn } from "../../lib/cn.js";
 import Logo from "./Logo.jsx";
@@ -9,6 +9,7 @@ const NAV = [
   { to: "/", label: "Resumen", icon: LayoutDashboard, end: true },
   { to: "/usuarios", label: "Usuarios", icon: Users, end: true },
   { to: "/cuotas", label: "Cuotas", icon: Wallet },
+  { to: "/planes", label: "Planes", icon: Layers },
 ];
 
 function NavItems({ onNavigate }) {

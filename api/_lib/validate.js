@@ -92,8 +92,16 @@ export function validateMember(body, { partial = false } = {}) {
     out.fechaAlta = fecha(value, { required: true, label: "Fecha de alta" }, errors, "fechaAlta");
   }
 
-  if (need("cuotaMensual")) {
-    out.cuotaMensual = money(body.cuotaMensual, { required: true, min: 0, label: "Cuota mensual" }, errors, "cuotaMensual");
+  // La cuota la fija el plan: acá solo se valida el id; el endpoint busca el plan y copia su precio.
+  if (need("planId")) {
+    if (isEmpty(body.planId)) errors.planId = "Elegí un plan";
+    else {
+      try {
+        out.planId = parseObjectId(body.planId);
+      } catch {
+        errors.planId = "Plan inválido";
+      }
+    }
   }
 
   if (has("notas")) out.notas = text(body.notas, { max: 500, label: "Notas" }, errors, "notas");
@@ -105,6 +113,34 @@ export function validateMember(body, { partial = false } = {}) {
 
   if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
   if (partial && !Object.keys(out).length) throw new HttpError(400, "No hay campos para actualizar");
+  return out;
+}
+
+export const COLORES_PLAN = ["indigo", "violeta", "azul", "turquesa", "dorado", "gris"];
+
+/** Valida un plan. partial=true (PATCH): solo los campos presentes. */
+export function validatePlan(body, { partial = false } = {}) {
+  const errors = {};
+  const out = {};
+  const has = (k) => Object.hasOwn(body, k);
+  const need = (k) => !partial || has(k);
+
+  if (need("nombre")) out.nombre = text(body.nombre, { max: 40, required: true, label: "Nombre" }, errors, "nombre");
+  if (need("precio")) out.precio = money(body.precio, { required: true, min: 0.01, label: "Precio" }, errors, "precio");
+  if (has("descripcion")) out.descripcion = text(body.descripcion, { max: 200, label: "Descripción" }, errors, "descripcion");
+  if (need("color")) {
+    const color = isEmpty(body.color) ? "indigo" : body.color;
+    if (!COLORES_PLAN.includes(color)) errors.color = "Color inválido";
+    else out.color = color;
+  }
+  if (partial && has("activo")) {
+    if (typeof body.activo !== "boolean") errors.activo = "Valor inválido";
+    else out.activo = body.activo;
+  }
+
+  if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
+  if (partial && !Object.keys(out).length) throw new HttpError(400, "No hay campos para actualizar");
+  if (out.nombre) out.nombreKey = out.nombre.toLocaleLowerCase("es"); // para que "VIP" y "vip" no se repitan
   return out;
 }
 

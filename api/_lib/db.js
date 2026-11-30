@@ -41,6 +41,8 @@ function ensureIndexes(db) {
     indexesReady = Promise.all([
       db.collection("members").createIndex({ documento: 1 }, { unique: true }),
       db.collection("members").createIndex({ apellido: 1, nombre: 1 }),
+      db.collection("members").createIndex({ planId: 1 }),
+      db.collection("plans").createIndex({ nombreKey: 1 }, { unique: true }),
       db.collection("payments").createIndex({ memberId: 1, periodo: 1 }, { unique: true }),
       db.collection("payments").createIndex({ periodo: 1 }),
       // Intentos de login fallidos: Mongo los borra solos al cerrarse la ventana.
@@ -60,6 +62,7 @@ export async function getCollections() {
   return {
     members: db.collection("members"),
     payments: db.collection("payments"),
+    plans: db.collection("plans"),
     loginAttempts: db.collection("login_attempts"),
   };
 }

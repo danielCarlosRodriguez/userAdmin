@@ -46,8 +46,18 @@ Todos los endpoints exigen sesión, salvo los de `/api/auth/*`. Sin sesión resp
 | POST | `/api/payments` | Registrar pago: `{ memberId, periodo, monto?, fechaPago?, medio, nota? }` |
 | DELETE | `/api/payments/:id` | Deshacer pago |
 | GET | `/api/summary?periodo=YYYY-MM` | KPIs del mes y estado de cada usuario activo |
+| GET | `/api/plans` | Planes con la cantidad de usuarios activos de cada uno |
+| POST | `/api/plans` | Crear plan: `{ nombre, precio, descripcion?, color? }` |
+| PATCH | `/api/plans/:id` | Editar. Si cambia el precio, se actualiza la cuota de sus usuarios. Archivar: `{ "activo": false }` |
+| DELETE | `/api/plans/:id` | Eliminar (solo si nadie lo tiene; si no, archivar) |
 
 Errores: `{ error, details? }` con 400 (request mal formado), 404, 409 (documento o mes duplicado) y 422 (validación, con `details` por campo).
+
+### Planes
+
+Cada usuario tiene un plan (`planId`) y su cuota mensual es el precio del plan. Si cambia el precio, cambia para todos los que lo tienen. Los pagos ya registrados conservan su monto. Un plan archivado no se puede asignar a nuevos usuarios, pero quienes ya lo tienen lo conservan.
+
+`npm run migrar:planes` (simulación) y `npm run migrar:planes -- --aplicar` asignan plan a usuarios cargados antes de que existieran los planes. Agrupan por la cuota que pagaban y no cambian lo que paga nadie.
 
 ### Estados de cuota
 

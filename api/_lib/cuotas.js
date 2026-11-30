@@ -1,8 +1,10 @@
 import { DIA_LIMITE_PAGO, addDays, periodoOf, periodosEntre, today } from "./periodo.js";
 
-export function toMember(doc) {
-  const { _id, ...rest } = doc;
-  return { id: _id.toString(), ...rest };
+/** `planes` (opcional): Map de mapaPlanes() para adjuntar { id, nombre, color, precio } del plan. */
+export function toMember(doc, planes) {
+  const { _id, planId, demo: _demo, ...rest } = doc;
+  const id = planId ? planId.toString() : null;
+  return { id: _id.toString(), ...rest, planId: id, ...(planes && { plan: (id && planes.get(id)) || null }) };
 }
 
 export function toPayment(doc) {

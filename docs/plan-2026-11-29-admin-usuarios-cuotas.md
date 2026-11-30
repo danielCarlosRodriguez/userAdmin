@@ -154,3 +154,10 @@ cwd: d:\front\userAdmin
 - QA con navegador: registrar desde el resumen actualiza el recaudado y los últimos pagos. Navegación de meses. Sin desborde en 1280 ni en 390 px.
 
 **Pendiente a futuro (fase 2):** un usuario por persona del staff en lugar de la contraseña compartida. Cuando estén los socios reales, borrar los de ejemplo con `npm run seed:demo:borrar`.
+
+### 2026-11-30 — Planes (Normal, Promo, VIP…) ✅
+- Decisiones del usuario: el plan fija la cuota, todo usuario tiene plan, y cada plan tiene nombre, precio, descripción y color.
+- API: `/api/plans` (listar con conteo, crear, editar, archivar, eliminar solo si no está en uso). Los usuarios llevan `planId`, y alta y edición copian el precio del plan a `cuotaMensual`. Un plan archivado no se asigna a nuevos usuarios, salvo que el usuario ya lo tenga.
+- Pantalla `/planes` (tarjetas con precio, descripción y usuarios activos, editar con aviso de a cuántos afecta un cambio de precio, archivar, eliminar). Selector de plan en el formulario de usuario. Columna, filtro y etiqueta de plan en la lista y el detalle.
+- Migración `npm run migrar:planes`: creó Promo $1.200, Normal $1.500, Familiar $1.800 y VIP $2.000 y asignó los 30 socios de Atlas según lo que ya pagaban. Ninguna cuota cambió.
+- QA: 18 pruebas nuevas de API (todas OK, junto con las anteriores) y recorrido completo en navegador en 1280 y 390 px.

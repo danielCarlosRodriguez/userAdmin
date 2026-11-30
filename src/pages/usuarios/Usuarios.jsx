@@ -12,6 +12,7 @@ import { LoadingBlock } from "../../components/ui/Spinner.jsx";
 import { Select } from "../../components/ui/Field.jsx";
 import { useApi } from "../../lib/useApi.js";
 import { formatDocumento, formatMonto } from "../../lib/format.js";
+import PlanChip from "../../components/planes/PlanChip.jsx";
 
 const LIMIT = 20;
 
@@ -22,6 +23,7 @@ export default function Usuarios() {
   const q = params.get("q") ?? "";
   const estado = params.get("estado") ?? "activo"; // por defecto, solo activos
   const cuota = params.get("cuota") ?? "";
+  const plan = params.get("plan") ?? "";
   const page = Math.max(1, Number(params.get("page")) || 1);
 
   // La búsqueda se aplica 300 ms después de dejar de escribir.
@@ -52,9 +54,12 @@ export default function Usuarios() {
   if (q) query.set("q", q);
   if (estado !== "todos") query.set("estado", estado);
   if (cuota) query.set("cuota", cuota);
+  if (plan) query.set("plan", plan);
   const { data, error, loading, reload } = useApi(`/members?${query}`);
+  const { data: planesData } = useApi("/plans");
+  const planes = planesData?.items ?? [];
 
-  const hayFiltros = Boolean(q || cuota || estado !== "activo");
+  const hayFiltros = Boolean(q || cuota || plan || estado !== "activo");
   const totalPaginas = data ? Math.max(1, Math.ceil(data.total / LIMIT)) : 1;
 
   const columns = [
@@ -70,7 +75,17 @@ export default function Usuarios() {
     },
     { key: "documento", header: "Documento", mobile: "subtitle", render: (u) => <span className="num">{formatDocumento(u.documento)}</span> },
     { key: "telefono", header: "Teléfono", mobile: "meta", render: (u) => <span className="num">{u.telefono || "—"}</span> },
-    { key: "cuotaMensual", header: "Cuota mensual", mobile: "meta", align: "right", render: (u) => <span className="num">{formatMonto(u.cuotaMensual)}</span> },
+    {
+      key: "plan",
+      header: "Plan",
+      mobile: "meta",
+      render: (u) => (
+        <span className="flex flex-col items-start gap-0.5">
+          <PlanChip plan={u.plan} />
+          <span className="num text-xs text-muted">{formatMonto(u.cuotaMensual)} / mes</span>
+        </span>
+      ),
+    },
     {
       key: "estado",
       header: "Estado",
@@ -116,11 +131,12 @@ export default function Usuarios() {
         title="Usuarios"
         description={data ? `${data.total} ${data.total === 1 ? "usuario" : "usuarios"}${hayFiltros ? " con estos filtros" : " activos"}` : "Buscá, filtrá y entrá al detalle de cada usuario."}
         // En celular/tablet ya está el botón flotante "Inscribir"
-        actions={<div className="hidden lg:block"><Button to="/usuarios/nuevo" icon={UserPlus}>Nueva inscripción</Button></div>}
+        actions={<Button to="/usuarios/nuevo" icon={UserPlus}>Nueva inscripción</Button>}
+        actionsClassName="hidden shrink-0 lg:flex"
       />
 
       {/* Búsqueda y filtros: en celular, búsqueda arriba y filtros en dos columnas */}
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_11rem_11rem]">
+      <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem_10rem_10rem]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
           <input
@@ -132,7 +148,7 @@ export default function Usuarios() {
             className="min-h-11 w-full rounded-lg border border-line bg-surface pl-9 pr-3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/40 sm:min-h-10"
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:contents">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:contents">
           <Select aria-label="Filtrar por estado" value={estado} onChange={(e) => update({ estado: e.target.value === "activo" ? null : e.target.value })}>
             <option value="activo">Activos</option>
             <option value="inactivo">Dados de baja</option>
@@ -143,6 +159,14 @@ export default function Usuarios() {
             <option value="al_dia">Al día</option>
             <option value="pendiente">Pendientes</option>
             <option value="moroso">Morosos</option>
+          </Select>
+          <Select aria-label="Filtrar por plan" value={plan} onChange={(e) => update({ plan: e.target.value || null })} className="col-span-2 sm:col-span-1">
+            <option value="">Plan: todos</option>
+            {planes.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nombre}{p.activo ? "" : " (archivado)"}
+              </option>
+            ))}
           </Select>
         </div>
       </div>

@@ -3,33 +3,46 @@ import { handler, HttpError, json, lastPathSegment, parseObjectId, readJson } fr
 import { validateMember } from "../_lib/validate.js";
 import { currentPeriodo } from "../_lib/periodo.js";
 import { estadoCuota, pagosPorMiembro, toMember, toPayment } from "../_lib/cuotas.js";
+import { mapaPlanes, planAsignable } from "../_lib/planes.js";
 
-/** GET /api/members/:id — detalle + estado de cuota del mes actual + historial de pagos */
+/** GET /api/members/:id — detalle + plan + estado de cuota del mes actual + historial de pagos */
 export const GET = handler(async (request) => {
   const _id = parseObjectId(lastPathSegment(request));
-  const { members, payments } = await getCollections();
+  const { members, payments, plans } = await getCollections();
   const member = await members.findOne({ _id });
   if (!member) throw new HttpError(404, "Usuario no encontrado");
 
   const periodo = currentPeriodo();
-  const [pagosMap, historial] = await Promise.all([
+  const [pagosMap, historial, planes] = await Promise.all([
     pagosPorMiembro(payments, [_id], periodo),
     payments.find({ memberId: _id }).sort({ periodo: -1 }).toArray(),
+    mapaPlanes(plans),
   ]);
 
   return json({
-    ...toMember(member),
+    ...toMember(member, planes),
     cuota: { periodo, ...estadoCuota(member, pagosMap.get(_id.toString()), periodo) },
     pagos: historial.map(toPayment),
   });
 });
 
-/** PATCH /api/members/:id — edición parcial. Dar de baja = { "estado": "inactivo" } */
+/**
+ * PATCH /api/members/:id — edición parcial. Dar de baja = { "estado": "inactivo" }.
+ * Si cambia el plan, la cuota pasa a ser el precio del plan nuevo.
+ */
 export const PATCH = handler(async (request) => {
   const _id = parseObjectId(lastPathSegment(request));
   const data = validateMember(await readJson(request), { partial: true });
-  const { members } = await getCollections();
+  const { members, plans } = await getCollections();
+
+  if (data.planId) {
+    const actual = await members.findOne({ _id }, { projection: { planId: 1 } });
+    if (!actual) throw new HttpError(404, "Usuario no encontrado");
+    const plan = await planAsignable(plans, data.planId, actual.planId);
+    data.cuotaMensual = plan.precio;
+  }
+
   const updated = await members.findOneAndUpdate({ _id }, { $set: { ...data, updatedAt: new Date() } }, { returnDocument: "after" });
   if (!updated) throw new HttpError(404, "Usuario no encontrado");
-  return json(toMember(updated));
+  return json(toMember(updated, await mapaPlanes(plans)));
 });

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "dev:api": "node --watch-path=api scripts/dev-api.js",
     "seed:demo": "node scripts/seed-demo.js",
-    "seed:demo:borrar": "node scripts/seed-demo.js --borrar"
+    "seed:demo:borrar": "node scripts/seed-demo.js --borrar",
+    "migrar:planes": "node scripts/migrar-planes.js"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
