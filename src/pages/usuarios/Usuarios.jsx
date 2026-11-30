@@ -11,7 +11,7 @@ import PageHeader from "../../components/ui/PageHeader.jsx";
 import { LoadingBlock } from "../../components/ui/Spinner.jsx";
 import { Select } from "../../components/ui/Field.jsx";
 import { useApi } from "../../lib/useApi.js";
-import { formatDocumento, formatMonto, formatPeriodo } from "../../lib/format.js";
+import { formatDocumento, formatMonto } from "../../lib/format.js";
 
 const LIMIT = 20;
 
@@ -70,7 +70,7 @@ export default function Usuarios() {
     },
     { key: "documento", header: "Documento", mobile: "subtitle", render: (u) => <span className="num">{formatDocumento(u.documento)}</span> },
     { key: "telefono", header: "Teléfono", mobile: "meta", render: (u) => <span className="num">{u.telefono || "—"}</span> },
-    { key: "cuotaMensual", header: "Cuota", mobile: "meta", align: "right", render: (u) => <span className="num">{formatMonto(u.cuotaMensual)}</span> },
+    { key: "cuotaMensual", header: "Cuota mensual", mobile: "meta", align: "right", render: (u) => <span className="num">{formatMonto(u.cuotaMensual)}</span> },
     {
       key: "estado",
       header: "Estado",
@@ -90,9 +90,10 @@ export default function Usuarios() {
     },
     {
       key: "cuota",
-      header: data ? `Cuota de ${formatPeriodo(data.periodo).split(" ")[0].toLowerCase()}` : "Cuota del mes",
+      header: "Estado de pago",
       mobile: "aside",
-      // A los dados de baja no se les cobra: no tiene sentido mostrar el estado de la cuota.
+      // Considera todos los meses impagos desde el alta (no solo el actual).
+      // A los dados de baja no se les cobra: no tiene sentido mostrar el estado de pago.
       render: (u) =>
         u.estado === "activo" ? (
           <EstadoBadge estado={u.cuota.estado} meses={u.cuota.mesesAdeudados} />
@@ -137,8 +138,8 @@ export default function Usuarios() {
             <option value="inactivo">Dados de baja</option>
             <option value="todos">Todos</option>
           </Select>
-          <Select aria-label="Filtrar por cuota del mes" value={cuota} onChange={(e) => update({ cuota: e.target.value || null })}>
-            <option value="">Toda cuota</option>
+          <Select aria-label="Filtrar por estado de pago" value={cuota} onChange={(e) => update({ cuota: e.target.value || null })}>
+            <option value="">Pago: todos</option>
             <option value="al_dia">Al día</option>
             <option value="pendiente">Pendientes</option>
             <option value="moroso">Morosos</option>
