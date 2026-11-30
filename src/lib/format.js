@@ -32,6 +32,26 @@ export function periodoActual(now = new Date()) {
   return hoy(now).slice(0, 7);
 }
 
+/** Cédula uruguaya de 8 dígitos → "4.512.334-1"; cualquier otro documento se muestra tal cual. */
+export function formatDocumento(doc) {
+  if (!doc) return "—";
+  return /^\d{8}$/.test(doc) ? doc.replace(/^(\d)(\d{3})(\d{3})(\d)$/, "$1.$2.$3-$4") : doc;
+}
+
+/**
+ * Convierte lo que escribe la persona en un número: "1.500" → 1500, "1500,50" → 1500.5, "$ 2.000" → 2000.
+ * Devuelve null si no es un número válido.
+ */
+export function parseMonto(texto) {
+  if (typeof texto === "number") return Number.isFinite(texto) ? texto : null;
+  let s = String(texto ?? "").replace(/[$\s]/g, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", "."); // 1.500,50 → 1500.50
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); // 1.500 → 1500
+  const n = Number(s);
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Iniciales para el avatar: "Lucía Fernández" → "LF" */
 export function iniciales(nombre = "", apellido = "") {
   return `${nombre.trim()[0] ?? ""}${apellido.trim()[0] ?? ""}`.toUpperCase();

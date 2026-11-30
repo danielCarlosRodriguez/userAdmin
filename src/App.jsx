@@ -7,6 +7,10 @@ import AppLayout from "./components/layout/AppLayout.jsx";
 import Login from "./pages/Login.jsx";
 import EnConstruccion from "./pages/EnConstruccion.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
+import Usuarios from "./pages/usuarios/Usuarios.jsx";
+import UsuarioNuevo from "./pages/usuarios/UsuarioNuevo.jsx";
+import UsuarioDetalle from "./pages/usuarios/UsuarioDetalle.jsx";
+import UsuarioEditar from "./pages/usuarios/UsuarioEditar.jsx";
 
 // La muestra de componentes solo existe en desarrollo: no entra en el build de producción.
 const Estilo = import.meta.env.DEV ? lazy(() => import("./pages/Estilo.jsx")) : null;
@@ -30,8 +34,10 @@ export default function App() {
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>
                 <Route index element={<EnConstruccion title="Resumen" description="Cómo viene el mes: pagos, pendientes y morosos." bloque="Bloque E" />} />
-                <Route path="usuarios" element={<EnConstruccion title="Usuarios" description="Buscá, filtrá y entrá al detalle de cada usuario." bloque="Bloque C" />} />
-                <Route path="usuarios/nuevo" element={<EnConstruccion title="Nueva inscripción" description="Cargá los datos de la persona y su cuota mensual." bloque="Bloque C" />} />
+                <Route path="usuarios" element={<Usuarios />} />
+                <Route path="usuarios/nuevo" element={<UsuarioNuevo />} />
+                <Route path="usuarios/:id" element={<UsuarioDetalle />} />
+                <Route path="usuarios/:id/editar" element={<UsuarioEditar />} />
                 <Route path="cuotas" element={<EnConstruccion title="Cuotas" description="Registrá los pagos del mes y mirá quién debe." bloque="Bloque D" />} />
                 {Estilo && (
                   <Route

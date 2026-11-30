@@ -127,3 +127,9 @@ cwd: d:\front\userAdmin
 - Login conectado a `/api/auth`, rutas privadas con `RequireAuth`, y cualquier 401 devuelve al login.
 - `/estilo` muestra los componentes con datos de ejemplo. Solo existe en desarrollo y no entra en el build.
 - QA con navegador en 1280 y 390 px: login (contraseña incorrecta y correcta, vuelve a la ruta pedida), menú móvil, modal con Escape, cerrar sesión. Sin desborde horizontal, lint limpio.
+
+### 2026-11-30 — Bloque C (usuarios) ✅
+- `/usuarios`: búsqueda con espera de 300 ms, filtros (Activos / Dados de baja / Todos y estado de cuota) y paginación de a 20. Todo queda en la URL. Filas de morosos resaltadas. En celular la tabla pasa a tarjetas.
+- `/usuarios/nuevo` y `/usuarios/:id/editar`: un mismo formulario con validación en el cliente igual a la del servidor. Los errores del servidor (422 por campo, 409 por documento repetido) se marcan en el campo y el foco va al primero. "1.500" se interpreta como 1500.
+- `/usuarios/:id`: datos, cuota del mes (estado, meses adeudados, deuda estimada), grilla de 12 meses por año, pagos registrados, y dar de baja (con confirmación) o reactivar.
+- QA con navegador sobre una base en memoria: alta, validación, duplicado, búsqueda, filtros, paginación, edición, baja y reactivación, y un ID inexistente. Sin desborde en 1280 ni en 390 px.
