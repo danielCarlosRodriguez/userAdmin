@@ -5,7 +5,7 @@ import { ToastProvider } from "./components/ui/Toast.jsx";
 import { LoadingBlock } from "./components/ui/Spinner.jsx";
 import AppLayout from "./components/layout/AppLayout.jsx";
 import Login from "./pages/Login.jsx";
-import EnConstruccion from "./pages/EnConstruccion.jsx";
+import Resumen from "./pages/Resumen.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
 import Cuotas from "./pages/Cuotas.jsx";
 import Usuarios from "./pages/usuarios/Usuarios.jsx";
@@ -34,7 +34,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>
-                <Route index element={<EnConstruccion title="Resumen" description="Cómo viene el mes: pagos, pendientes y morosos." bloque="Bloque E" />} />
+                <Route index element={<Resumen />} />
                 <Route path="usuarios" element={<Usuarios />} />
                 <Route path="usuarios/nuevo" element={<UsuarioNuevo />} />
                 <Route path="usuarios/:id" element={<UsuarioDetalle />} />

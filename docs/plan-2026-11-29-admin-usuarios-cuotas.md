@@ -143,3 +143,14 @@ cwd: d:\front\userAdmin
 - Ventana "Registrar pago" (mes, monto con aviso si difiere de la cuota, fecha, medio y nota) y "Anular pago" con confirmación.
 - En el detalle del usuario: "Registrar pago de <mes>" propone el mes impago más viejo, y cada pago registrado se puede anular.
 - QA con navegador: registrar, verificar contadores y recaudado, anular, navegar meses, pago duplicado (409 con mensaje en la ventana). Sin desborde en 1280 ni en 390 px.
+
+### 2026-11-30 — Bloque E (resumen) ✅
+- `/` (Resumen), con selector de mes:
+  - Indicadores: activos y cuántos ya pagaron, al día, pendientes, y morosos con su deuda total (solo la de morosos).
+  - "Para cobrar": morosos y pendientes ordenados por meses adeudados, con teléfono y botón de registrar pago.
+  - Recaudado contra lo esperado, con desglose por medio de pago (para cuadrar la caja).
+  - Últimos pagos del mes.
+- Se borró la página temporal "En construcción": todas las pantallas del plan están hechas.
+- QA con navegador: registrar desde el resumen actualiza el recaudado y los últimos pagos. Navegación de meses. Sin desborde en 1280 ni en 390 px.
+
+**Pendiente a futuro (fase 2):** un usuario por persona del staff en lugar de la contraseña compartida. Cuando estén los socios reales, borrar los de ejemplo con `npm run seed:demo:borrar`.
