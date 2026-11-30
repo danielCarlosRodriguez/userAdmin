@@ -79,7 +79,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClas
                 ))}
                 {/* metaLeft: los datos siguen en la columna izquierda, sin separación extra */}
                 {metaLeft && by("meta").length > 0 && (
-                  <dl className="mt-1 flex flex-col gap-1 text-sm">
+                  <dl className="mt-2.5 flex flex-col gap-2.5 text-sm">
                     {by("meta").map((c) => (
                       <div key={c.key} className="min-w-0">
                         <dt className="text-xs text-muted">{c.header}</dt>
@@ -90,7 +90,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClas
                 )}
               </div>
               {by("aside").length > 0 && (
-                <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+                <div className="flex shrink-0 flex-col items-end gap-2.5 text-right">
                   {by("aside")
                     .sort((a, b) => (a.asideOrder ?? 0) - (b.asideOrder ?? 0))
                     .map((c) => (
