@@ -11,12 +11,10 @@ export function toPayment(doc) {
 }
 
 /** Devuelve Map<memberIdString, Map<periodo, pago>> con los pagos hasta `hasta` inclusive. */
-export async function pagosPorMiembro(db, memberIds, hasta) {
+export async function pagosPorMiembro(payments, memberIds, hasta) {
   const map = new Map(memberIds.map((id) => [id.toString(), new Map()]));
   if (!memberIds.length) return map;
-  const cursor = db
-    .collection("payments")
-    .find({ memberId: { $in: memberIds }, periodo: { $lte: hasta } });
+  const cursor = payments.find({ memberId: { $in: memberIds }, periodo: { $lte: hasta } });
   for await (const p of cursor) map.get(p.memberId.toString())?.set(p.periodo, p);
   return map;
 }

@@ -6,7 +6,7 @@ Frontend: React 19, Vite y Tailwind v4. API: Vercel Functions (`/api`). Base de 
 ## Puesta en marcha local
 
 1. `npm install`
-2. Copiar `.env.example` a `.env.local` y completar `MONGODB_URI`.
+2. Copiar `.env.example` a `.env` y completar `MONGODB_URI`, con el nombre de la base en el path (`...mongodb.net/userAdmin?...`).
 3. Abrir dos terminales:
    - `npm run dev:api` levanta la API en http://localhost:3001 y se reinicia sola si cambia `api/`.
    - `npm run dev` levanta el front. Vite redirige `/api` a la API local.
@@ -14,6 +14,7 @@ Frontend: React 19, Vite y Tailwind v4. API: Vercel Functions (`/api`). Base de 
 Alternativa: `npx vercel dev` (requiere `vercel login` y `vercel link`).
 
 > En MongoDB Atlas → Network Access hay que permitir `0.0.0.0/0`, porque Vercel no usa IPs fijas.
+> `api/_lib/db.js` fuerza el DNS 8.8.8.8 / 1.1.1.1 para resolver `mongodb+srv://` en routers GPON (igual que en Clara / escanerMan).
 
 ## API
 

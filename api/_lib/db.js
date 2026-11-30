@@ -1,36 +1,60 @@
+import dns from "node:dns";
 import { MongoClient } from "mongodb";
 
-// En serverless cada instancia reutiliza el mismo cliente entre invocaciones.
-// Se guarda en globalThis para sobrevivir también a los reloads del dev server.
-const CACHE_KEY = Symbol.for("useradmin.mongo");
+// Algunos routers (ISPs de fibra GPON, comunes en Uruguay) anuncian un DNS por
+// IPv6 link-local que el resolver de Node no puede usar, y eso rompe la
+// resolución SRV de "mongodb+srv://". Forzamos un DNS público (igual que en
+// Clara / escanerMan / WhatsApp).
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
-async function ensureIndexes(db) {
-  await Promise.all([
-    db.collection("members").createIndex({ documento: 1 }, { unique: true }),
-    db.collection("members").createIndex({ apellido: 1, nombre: 1 }),
-    db.collection("payments").createIndex({ memberId: 1, periodo: 1 }, { unique: true }),
-    db.collection("payments").createIndex({ periodo: 1 }),
-  ]);
-}
+// Si la URI no trae nombre de base (".../?retryWrites..."), el driver usaría "test".
+const DB_POR_DEFECTO = "userAdmin";
 
-export function getDb() {
+// Conexión perezosa y cacheada en globalThis: sobrevive entre invocaciones de la
+// misma instancia serverless y no abre una conexión nueva por request.
+function getClientPromise() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("Falta la variable de entorno MONGODB_URI");
 
-  if (!globalThis[CACHE_KEY]) {
-    const client = new MongoClient(uri, { maxPoolSize: 5 });
-    globalThis[CACHE_KEY] = client
-      .connect()
-      .then(async (c) => {
-        const db = c.db(process.env.MONGODB_DB || "useradmin");
-        await ensureIndexes(db);
-        return db;
-      })
-      .catch((err) => {
-        // Si falla la conexión, no dejamos cacheada la promesa rechazada.
-        globalThis[CACHE_KEY] = null;
-        throw err;
-      });
+  if (!globalThis.__mongoClientPromise) {
+    const client = new MongoClient(uri, { maxPoolSize: 5, serverSelectionTimeoutMS: 5000 });
+    globalThis.__mongoClientPromise = client.connect().catch((err) => {
+      // No dejar cacheada una conexión fallida: el próximo request reintenta.
+      globalThis.__mongoClientPromise = undefined;
+      throw err;
+    });
   }
-  return globalThis[CACHE_KEY];
+  return globalThis.__mongoClientPromise;
+}
+
+// El nombre de la base sale del path de la URI: mongodb+srv://.../userAdmin?...
+export async function getDb() {
+  const client = await getClientPromise();
+  return client.options.dbName && client.options.dbName !== "test" ? client.db() : client.db(DB_POR_DEFECTO);
+}
+
+// Índices idempotentes; se crean una vez por cold start.
+let indexesReady;
+function ensureIndexes(db) {
+  if (!indexesReady) {
+    indexesReady = Promise.all([
+      db.collection("members").createIndex({ documento: 1 }, { unique: true }),
+      db.collection("members").createIndex({ apellido: 1, nombre: 1 }),
+      db.collection("payments").createIndex({ memberId: 1, periodo: 1 }, { unique: true }),
+      db.collection("payments").createIndex({ periodo: 1 }),
+    ]).catch((err) => {
+      indexesReady = undefined;
+      throw err;
+    });
+  }
+  return indexesReady;
+}
+
+export async function getCollections() {
+  const db = await getDb();
+  await ensureIndexes(db);
+  return {
+    members: db.collection("members"),
+    payments: db.collection("payments"),
+  };
 }

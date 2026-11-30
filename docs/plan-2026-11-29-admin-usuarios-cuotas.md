@@ -113,4 +113,4 @@ cwd: d:\front\userAdmin
 - Los índices únicos se crean solos en la primera conexión, así que no hace falta correr un script aparte.
 - **Regla de moroso ajustada:** cada mes vence el día 10. El mes de alta vence como mínimo 10 días después de la inscripción, para que quien se inscribe después del día 10 no quede moroso al instante.
 - Se probaron 38 casos contra una MongoDB en memoria (altas, duplicados, validación, inyección, estados, KPIs, filtros, paginación, deshacer pago, baja) y pasaron todos. Lint y build también pasan, y el bundle no contiene referencias a Mongo.
-- Pendiente del usuario: `MONGODB_URI` en `.env.local`. Después, mockups de Stitch → Bloque A.
+- 2026-11-30: conexión alineada con los otros proyectos (una sola `MONGODB_URI` en `.env` con la base en el path, DNS forzado, `getCollections()`, timeout de 5 s). Pendiente del usuario: `MONGODB_URI` en `.env`. Después, mockups de Stitch → Bloque A.

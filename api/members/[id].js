@@ -1,4 +1,4 @@
-import { getDb } from "../_lib/db.js";
+import { getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, lastPathSegment, parseObjectId, readJson } from "../_lib/http.js";
 import { validateMember } from "../_lib/validate.js";
 import { currentPeriodo } from "../_lib/periodo.js";
@@ -7,14 +7,14 @@ import { estadoCuota, pagosPorMiembro, toMember, toPayment } from "../_lib/cuota
 /** GET /api/members/:id — detalle + estado de cuota del mes actual + historial de pagos */
 export const GET = handler(async (request) => {
   const _id = parseObjectId(lastPathSegment(request));
-  const db = await getDb();
-  const member = await db.collection("members").findOne({ _id });
+  const { members, payments } = await getCollections();
+  const member = await members.findOne({ _id });
   if (!member) throw new HttpError(404, "Usuario no encontrado");
 
   const periodo = currentPeriodo();
   const [pagosMap, historial] = await Promise.all([
-    pagosPorMiembro(db, [_id], periodo),
-    db.collection("payments").find({ memberId: _id }).sort({ periodo: -1 }).toArray(),
+    pagosPorMiembro(payments, [_id], periodo),
+    payments.find({ memberId: _id }).sort({ periodo: -1 }).toArray(),
   ]);
 
   return json({
@@ -28,10 +28,8 @@ export const GET = handler(async (request) => {
 export const PATCH = handler(async (request) => {
   const _id = parseObjectId(lastPathSegment(request));
   const data = validateMember(await readJson(request), { partial: true });
-  const db = await getDb();
-  const updated = await db
-    .collection("members")
-    .findOneAndUpdate({ _id }, { $set: { ...data, updatedAt: new Date() } }, { returnDocument: "after" });
+  const { members } = await getCollections();
+  const updated = await members.findOneAndUpdate({ _id }, { $set: { ...data, updatedAt: new Date() } }, { returnDocument: "after" });
   if (!updated) throw new HttpError(404, "Usuario no encontrado");
   return json(toMember(updated));
 });

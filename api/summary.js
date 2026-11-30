@@ -1,4 +1,4 @@
-import { getDb } from "./_lib/db.js";
+import { getCollections } from "./_lib/db.js";
 import { handler, HttpError, json, searchParams } from "./_lib/http.js";
 import { addMonths, currentPeriodo, isPeriodo } from "./_lib/periodo.js";
 import { estadoCuota, pagosPorMiembro } from "./_lib/cuotas.js";
@@ -12,22 +12,20 @@ export const GET = handler(async (request) => {
   const periodo = searchParams(request).get("periodo") || currentPeriodo();
   if (!isPeriodo(periodo)) throw new HttpError(400, "Período inválido (AAAA-MM)");
 
-  const db = await getDb();
+  const { members, payments } = await getCollections();
   const finDelMes = `${addMonths(periodo, 1)}-01`; // fechaAlta < primer día del mes siguiente
   const [activos, recaudacion] = await Promise.all([
-    db
-      .collection("members")
+    members
       .find({ estado: "activo", fechaAlta: { $lt: finDelMes } })
       .project({ nombre: 1, apellido: 1, documento: 1, telefono: 1, cuotaMensual: 1, fechaAlta: 1, estado: 1 })
       .sort({ apellido: 1, nombre: 1 })
       .toArray(),
-    db
-      .collection("payments")
+    payments
       .aggregate([{ $match: { periodo } }, { $group: { _id: null, total: { $sum: "$monto" }, cantidad: { $sum: 1 } } }])
       .toArray(),
   ]);
 
-  const pagos = await pagosPorMiembro(db, activos.map((m) => m._id), periodo);
+  const pagos = await pagosPorMiembro(payments, activos.map((m) => m._id), periodo);
   const items = activos.map(({ _id, ...m }) => ({
     id: _id.toString(),
     ...m,

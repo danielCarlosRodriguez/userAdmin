@@ -1,4 +1,4 @@
-import { getDb } from "../_lib/db.js";
+import { getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, parseObjectId, readJson, searchParams } from "../_lib/http.js";
 import { validatePayment } from "../_lib/validate.js";
 import { addMonths, currentPeriodo, isPeriodo, periodoOf } from "../_lib/periodo.js";
@@ -20,17 +20,17 @@ export const GET = handler(async (request) => {
   if (memberId) filter.memberId = parseObjectId(memberId);
   if (!periodo && !memberId) throw new HttpError(400, "Indicá periodo o memberId");
 
-  const db = await getDb();
-  const pagos = await db.collection("payments").find(filter).sort({ periodo: -1, fechaPago: -1 }).toArray();
+  const { payments } = await getCollections();
+  const pagos = await payments.find(filter).sort({ periodo: -1, fechaPago: -1 }).toArray();
   return json({ items: pagos.map(toPayment) });
 });
 
 /** POST /api/payments — registra el pago de un mes */
 export const POST = handler(async (request) => {
   const data = validatePayment(await readJson(request));
-  const db = await getDb();
+  const { members, payments } = await getCollections();
 
-  const member = await db.collection("members").findOne({ _id: data.memberId });
+  const member = await members.findOne({ _id: data.memberId });
   if (!member) throw new HttpError(404, "Usuario no encontrado");
   if (member.estado !== "activo") throw new HttpError(422, "El usuario está dado de baja");
   if (data.periodo < periodoOf(member.fechaAlta)) {
@@ -46,6 +46,6 @@ export const POST = handler(async (request) => {
     createdAt: new Date(),
   };
   // El índice único (memberId, periodo) frena duplicados aun con requests simultáneos → 409.
-  const { insertedId } = await db.collection("payments").insertOne(doc);
+  const { insertedId } = await payments.insertOne(doc);
   return json(toPayment({ _id: insertedId, ...doc }), 201);
 });

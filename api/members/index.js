@@ -1,4 +1,4 @@
-import { getDb } from "../_lib/db.js";
+import { getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, readJson, searchParams } from "../_lib/http.js";
 import { validateMember } from "../_lib/validate.js";
 import { currentPeriodo, isPeriodo } from "../_lib/periodo.js";
@@ -31,8 +31,7 @@ export const GET = handler(async (request) => {
     filter.$or = [{ nombre: re }, { apellido: re }, { email: re }, ...(doc ? [{ documento: new RegExp(escapeRegex(doc), "i") }] : [])];
   }
 
-  const db = await getDb();
-  const members = db.collection("members");
+  const { members, payments } = await getCollections();
   const sort = { apellido: 1, nombre: 1 };
 
   let docs;
@@ -41,7 +40,7 @@ export const GET = handler(async (request) => {
     // El estado de cuota se calcula en memoria: se trae todo lo que matchea y se pagina después.
     // Suficiente para la escala de un equipo interno (miles de usuarios).
     const all = await members.find(filter).sort(sort).toArray();
-    const pagos = await pagosPorMiembro(db, all.map((m) => m._id), periodo);
+    const pagos = await pagosPorMiembro(payments, all.map((m) => m._id), periodo);
     const filtered = all
       .map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo) }))
       .filter((x) => x.cuota.estado === cuota);
@@ -52,7 +51,7 @@ export const GET = handler(async (request) => {
       members.countDocuments(filter),
       members.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).toArray(),
     ]);
-    const pagos = await pagosPorMiembro(db, docs.map((m) => m._id), periodo);
+    const pagos = await pagosPorMiembro(payments, docs.map((m) => m._id), periodo);
     docs = docs.map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo) }));
   }
 
@@ -79,7 +78,7 @@ export const POST = handler(async (request) => {
     createdAt: now,
     updatedAt: now,
   };
-  const db = await getDb();
-  const { insertedId } = await db.collection("members").insertOne(doc);
+  const { members } = await getCollections();
+  const { insertedId } = await members.insertOne(doc);
   return json(toMember({ _id: insertedId, ...doc }), 201);
 });
