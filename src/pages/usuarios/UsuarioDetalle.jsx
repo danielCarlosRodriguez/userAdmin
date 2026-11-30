@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router";
-import { ChevronLeft, ChevronRight, Pencil, RotateCcw, UserX } from "lucide-react";
+import { Banknote, ChevronLeft, ChevronRight, Pencil, RotateCcw, Undo2, UserX } from "lucide-react";
+import RegistrarPagoModal from "../../components/cuotas/RegistrarPagoModal.jsx";
+import AnularPagoModal from "../../components/cuotas/AnularPagoModal.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Card from "../../components/ui/Card.jsx";
 import DataTable from "../../components/ui/DataTable.jsx";
@@ -19,6 +21,11 @@ import { useApi } from "../../lib/useApi.js";
 
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const MEDIOS = { efectivo: "Efectivo", transferencia: "Transferencia", otro: "Otro" };
+const sumarMes = (p, n) => {
+  const [y, m] = p.split("-").map(Number);
+  const t = y * 12 + (m - 1) + n;
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, "0")}`;
+};
 
 function Dato({ label, children, className }) {
   return (
@@ -112,6 +119,8 @@ export default function UsuarioDetalle() {
   const toast = useToast();
   const { data: u, error, loading, reload } = useApi(`/members/${id}`);
   const [confirmarBaja, setConfirmarBaja] = useState(false);
+  const [registrar, setRegistrar] = useState(false);
+  const [anular, setAnular] = useState(null);
   const [guardando, setGuardando] = useState(false);
 
   async function cambiarEstado(estado) {
@@ -140,7 +149,24 @@ export default function UsuarioDetalle() {
     { key: "fechaPago", header: "Fecha de pago", mobile: "meta", render: (p) => <span className="num">{formatFecha(p.fechaPago)}</span> },
     { key: "medio", header: "Medio", mobile: "meta", render: (p) => MEDIOS[p.medio] ?? p.medio },
     { key: "nota", header: "Nota", mobile: "subtitle", className: "text-muted", render: (p) => p.nota || "" },
+    {
+      key: "anular",
+      header: <span className="sr-only">Acciones</span>,
+      mobile: "action",
+      align: "right",
+      render: (p) => (
+        <Button variant="ghost" size="sm" icon={Undo2} onClick={() => setAnular(p)} aria-label={`Anular pago de ${formatPeriodo(p.periodo)}`}>
+          Anular
+        </Button>
+      ),
+    },
   ];
+
+  // Mes que se propone cobrar: el impago más viejo; si está todo pago, el mes siguiente al último pagado.
+  const pagados = new Set(u.pagos.map((p) => p.periodo));
+  const deAltaAHoy = [];
+  for (let p = u.fechaAlta.slice(0, 7); p <= periodoActual(); p = sumarMes(p, 1)) deAltaAHoy.push(p);
+  const mesPropuesto = deAltaAHoy.find((p) => !pagados.has(p)) ?? sumarMes([...pagados].sort().at(-1) ?? periodoActual(), 1);
 
   return (
     <>
@@ -185,6 +211,11 @@ export default function UsuarioDetalle() {
               </>
             )}
           </dl>
+          {activo && (
+            <Button icon={Banknote} onClick={() => setRegistrar(true)} className="w-full">
+              Registrar pago de {formatPeriodo(mesPropuesto).toLowerCase()}
+            </Button>
+          )}
         </Card>
 
         <Card className="p-4 sm:p-5 lg:order-1">
@@ -206,9 +237,14 @@ export default function UsuarioDetalle() {
         {u.pagos.length ? (
           <DataTable caption="Pagos registrados" columns={columnasPagos} rows={u.pagos} />
         ) : (
-          <EmptyState title="Todavía no tiene pagos registrados" description="Los pagos se registran desde la pantalla Cuotas." />
+          <EmptyState title="Todavía no tiene pagos registrados" description={activo ? "Usá «Registrar pago» cuando pague su primera cuota." : undefined} />
         )}
       </Card>
+
+      {registrar && (
+        <RegistrarPagoModal usuario={u} periodo={mesPropuesto} onClose={() => setRegistrar(false)} onSaved={reload} />
+      )}
+      {anular && <AnularPagoModal pago={anular} nombre={`${u.nombre} ${u.apellido}`} onClose={() => setAnular(null)} onSaved={reload} />}
 
       <Modal
         open={confirmarBaja}

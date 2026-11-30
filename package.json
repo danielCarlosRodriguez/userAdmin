@@ -8,7 +8,9 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "dev:api": "node --watch-path=api scripts/dev-api.js"
+    "dev:api": "node --watch-path=api scripts/dev-api.js",
+    "seed:demo": "node scripts/seed-demo.js",
+    "seed:demo:borrar": "node scripts/seed-demo.js --borrar"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",

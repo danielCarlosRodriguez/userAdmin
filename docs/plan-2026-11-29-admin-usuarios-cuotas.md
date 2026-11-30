@@ -133,3 +133,13 @@ cwd: d:\front\userAdmin
 - `/usuarios/nuevo` y `/usuarios/:id/editar`: un mismo formulario con validación en el cliente igual a la del servidor. Los errores del servidor (422 por campo, 409 por documento repetido) se marcan en el campo y el foco va al primero. "1.500" se interpreta como 1500.
 - `/usuarios/:id`: datos, cuota del mes (estado, meses adeudados, deuda estimada), grilla de 12 meses por año, pagos registrados, y dar de baja (con confirmación) o reactivar.
 - QA con navegador sobre una base en memoria: alta, validación, duplicado, búsqueda, filtros, paginación, edición, baja y reactivación, y un ID inexistente. Sin desborde en 1280 ni en 390 px.
+
+### 2026-11-30 — Datos de ejemplo en Atlas
+- `npm run seed:demo` carga 30 socios ficticios (cédulas con dígito verificador válido, teléfonos 09X, emails @ejemplo.com.uy) y su historial de pagos: 17 al día, 4 pendientes, 7 morosos y 2 dados de baja. Quedan marcados con `demo: true`.
+- `npm run seed:demo:borrar` quita solo los de ejemplo y sus pagos. Ya están cargados en Atlas (base `userAdmin`): 30 socios y 170 pagos.
+
+### 2026-11-30 — Bloque D (cuotas) ✅
+- `/cuotas?periodo=&ver=`: selector de mes (no pasa del actual), barra "pagaron X de Y" y total recaudado, pestañas Sin pagar / Pagados / Todos con contadores, búsqueda local. Los que más deben aparecen primero.
+- Ventana "Registrar pago" (mes, monto con aviso si difiere de la cuota, fecha, medio y nota) y "Anular pago" con confirmación.
+- En el detalle del usuario: "Registrar pago de <mes>" propone el mes impago más viejo, y cada pago registrado se puede anular.
+- QA con navegador: registrar, verificar contadores y recaudado, anular, navegar meses, pago duplicado (409 con mensaje en la ventana). Sin desborde en 1280 ni en 390 px.

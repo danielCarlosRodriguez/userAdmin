@@ -7,6 +7,7 @@ import AppLayout from "./components/layout/AppLayout.jsx";
 import Login from "./pages/Login.jsx";
 import EnConstruccion from "./pages/EnConstruccion.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
+import Cuotas from "./pages/Cuotas.jsx";
 import Usuarios from "./pages/usuarios/Usuarios.jsx";
 import UsuarioNuevo from "./pages/usuarios/UsuarioNuevo.jsx";
 import UsuarioDetalle from "./pages/usuarios/UsuarioDetalle.jsx";
@@ -38,7 +39,7 @@ export default function App() {
                 <Route path="usuarios/nuevo" element={<UsuarioNuevo />} />
                 <Route path="usuarios/:id" element={<UsuarioDetalle />} />
                 <Route path="usuarios/:id/editar" element={<UsuarioEditar />} />
-                <Route path="cuotas" element={<EnConstruccion title="Cuotas" description="Registrá los pagos del mes y mirá quién debe." bloque="Bloque D" />} />
+                <Route path="cuotas" element={<Cuotas />} />
                 {Estilo && (
                   <Route
                     path="estilo"
