@@ -10,9 +10,10 @@ import { cn } from "../../lib/cn.js";
  * - meta: pares etiqueta/valor debajo
  * - action: pie de la tarjeta
  * rowClassName(row): clase extra por fila (ej. fondo de morosos)
- * metaColumns: 2 (por defecto) o 1 para apilar los pares etiqueta/valor uno debajo del otro
+ * metaLeft: en celular, la tarjeta queda en dos columnas: izquierda = título, subtítulo y meta seguidos;
+ *           derecha = asides. Sin metaLeft, los meta van en una grilla de 2 columnas debajo.
  */
-export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClassName, onRowClick, caption, metaColumns = 2 }) {
+export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClassName, onRowClick, caption, metaLeft = false }) {
   const by = (slot) => columns.filter((c) => c.mobile === slot);
   const value = (c, row) => (c.render ? c.render(row) : row[c.key]);
 
@@ -76,6 +77,17 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClas
                     {value(c, row)}
                   </div>
                 ))}
+                {/* metaLeft: los datos siguen en la columna izquierda, sin separación extra */}
+                {metaLeft && by("meta").length > 0 && (
+                  <dl className="mt-1 flex flex-col gap-1 text-sm">
+                    {by("meta").map((c) => (
+                      <div key={c.key} className="min-w-0">
+                        <dt className="text-xs text-muted">{c.header}</dt>
+                        <dd className={c.className}>{value(c, row)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                )}
               </div>
               {by("aside").length > 0 && (
                 <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
@@ -87,8 +99,8 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClas
                 </div>
               )}
             </div>
-            {by("meta").length > 0 && (
-              <dl className={cn("grid gap-x-4 gap-y-2 text-sm", metaColumns === 1 ? "grid-cols-1" : "grid-cols-2")}>
+            {!metaLeft && by("meta").length > 0 && (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                 {by("meta").map((c) => (
                   <div key={c.key} className="min-w-0">
                     <dt className="text-xs text-muted">{c.header}</dt>
