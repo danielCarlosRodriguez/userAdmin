@@ -80,8 +80,8 @@ export default function Usuarios() {
       header: "Plan",
       mobile: "meta",
       render: (u) => (
-        <span className="flex flex-col items-start gap-0.5">
-          <PlanChip plan={u.plan} />
+        <span className="flex flex-col items-start">
+          <PlanChip plan={u.plan} plain />
           <span className="num text-xs text-muted">{formatMonto(u.cuotaMensual)} / mes</span>
         </span>
       ),
