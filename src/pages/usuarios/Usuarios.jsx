@@ -204,6 +204,7 @@ export default function Usuarios() {
                 rows={data.items}
                 onRowClick={(u) => navigate(`/usuarios/${u.id}`)}
                 rowClassName={(u) => u.cuota.estado === "moroso" && "bg-bad-row"}
+                metaColumns={1}
               />
             </div>
           )}

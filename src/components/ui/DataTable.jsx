@@ -10,8 +10,9 @@ import { cn } from "../../lib/cn.js";
  * - meta: pares etiqueta/valor debajo
  * - action: pie de la tarjeta
  * rowClassName(row): clase extra por fila (ej. fondo de morosos)
+ * metaColumns: 2 (por defecto) o 1 para apilar los pares etiqueta/valor uno debajo del otro
  */
-export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClassName, onRowClick, caption }) {
+export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClassName, onRowClick, caption, metaColumns = 2 }) {
   const by = (slot) => columns.filter((c) => c.mobile === slot);
   const value = (c, row) => (c.render ? c.render(row) : row[c.key]);
 
@@ -87,7 +88,7 @@ export default function DataTable({ columns, rows, rowKey = (r) => r.id, rowClas
               )}
             </div>
             {by("meta").length > 0 && (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+              <dl className={cn("grid gap-x-4 gap-y-2 text-sm", metaColumns === 1 ? "grid-cols-1" : "grid-cols-2")}>
                 {by("meta").map((c) => (
                   <div key={c.key} className="min-w-0">
                     <dt className="text-xs text-muted">{c.header}</dt>
