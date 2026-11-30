@@ -119,3 +119,11 @@ cwd: d:\front\userAdmin
 - Vercel publica desde GitHub (`danielCarlosRodriguez/userAdmin`) en `user-admin-lemon.vercel.app`. `MONGODB_URI` está cargada y la API conecta a Atlas.
 - Login con una contraseña compartida (`ADMIN_PASSWORD`) y una cookie firmada con HMAC (`SESSION_SECRET`), httpOnly, Secure, SameSite=Strict, de 12 h. Todos los endpoints quedan cerrados por defecto en `handler()`. Hay un freno de 5 intentos cada 15 min por IP (colección `login_attempts` con TTL).
 - 52 pruebas OK (14 de autenticación y 38 de negocio). La pantalla de login se hace en el Bloque A.
+
+### 2026-11-30 — Bloque A (sistema de diseño + layout + login) ✅
+- El diseño de Stitch se usó solo como referencia visual. Paleta "Índigo sereno" (inspirada en Linear) y Hanken Grotesk, definidas como tokens en `src/index.css` (`@theme` de Tailwind v4).
+- Componentes en `src/components/ui/`: Button, EstadoBadge, Field/Input/Select/Textarea, Card/StatCard, DataTable (tabla en escritorio y tarjetas en celular), Modal (hoja inferior en celular), Toast, EmptyState, PageHeader, Spinner.
+- Layout: barra lateral en escritorio (≥1024 px). En celular, barra superior con menú desplegable y botón flotante "Inscribir".
+- Login conectado a `/api/auth`, rutas privadas con `RequireAuth`, y cualquier 401 devuelve al login.
+- `/estilo` muestra los componentes con datos de ejemplo. Solo existe en desarrollo y no entra en el build.
+- QA con navegador en 1280 y 390 px: login (contraseña incorrecta y correcta, vuelve a la ruta pedida), menú móvil, modal con Escape, cerrar sesión. Sin desborde horizontal, lint limpio.

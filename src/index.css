@@ -1,1 +1,66 @@
 @import "tailwindcss";
+
+/*
+  Sistema de diseño de userAdmin — paleta "Índigo sereno" + Hanken Grotesk.
+  Cada token genera utilidades de Tailwind: --color-accent → bg-accent, text-accent, border-accent…
+*/
+@theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+
+  /* Neutros */
+  --color-canvas: #f7f8f8; /* fondo general */
+  --color-surface: #ffffff; /* tarjetas, tablas, formularios */
+  --color-ink: #0f1011; /* texto principal */
+  --color-muted: #62666d; /* texto secundario */
+  --color-line: #e2e4e7; /* bordes */
+  --color-hover: #f1f2f4; /* fondo de filas/ítems al pasar el mouse */
+
+  /* Acento (acciones, ítem activo, foco) */
+  --color-accent: #5e6ad2;
+  --color-accent-hover: #4f59c2;
+  --color-accent-text: #4f59c2; /* enlaces sobre fondo blanco */
+  --color-accent-soft: #e8e9f7;
+  --color-accent-strong: #3e48b0;
+
+  /* Estados de cuota (siempre con ícono + texto) */
+  --color-ok: #16743f;
+  --color-ok-bg: #e2f4ea;
+  --color-warn: #8f5b00;
+  --color-warn-bg: #fff1d6;
+  --color-bad: #c4302b;
+  --color-bad-bg: #fce8e7;
+  --color-bad-row: #fff8f7; /* fila de un moroso en tablas */
+
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(15 16 17 / 0.04);
+  --shadow-pop: 0 12px 32px -8px rgb(15 16 17 / 0.18);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    font-size: 0.9375rem; /* 15px: denso para escritorio, legible en celular */
+  }
+  /* Montos, fechas y documentos alineados en columnas */
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(15 16 17 / 0.45);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
