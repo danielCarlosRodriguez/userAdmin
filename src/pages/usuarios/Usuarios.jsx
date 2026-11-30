@@ -73,9 +73,32 @@ export default function Usuarios() {
     { key: "cuotaMensual", header: "Cuota", mobile: "meta", align: "right", render: (u) => <span className="num">{formatMonto(u.cuotaMensual)}</span> },
     {
       key: "estado",
-      header: data ? `Estado ${formatPeriodo(data.periodo).split(" ")[0].toLowerCase()}` : "Estado",
+      header: "Estado",
+      mobile: "meta",
+      render: (u) =>
+        u.estado === "activo" ? (
+          <span className="inline-flex items-center gap-1.5 text-sm">
+            <span className="size-2 rounded-full bg-ok" aria-hidden="true" />
+            Activo
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 text-sm text-muted">
+            <span className="size-2 rounded-full bg-muted/50" aria-hidden="true" />
+            Dado de baja
+          </span>
+        ),
+    },
+    {
+      key: "cuota",
+      header: data ? `Cuota de ${formatPeriodo(data.periodo).split(" ")[0].toLowerCase()}` : "Cuota del mes",
       mobile: "aside",
-      render: (u) => <EstadoBadge estado={u.estado === "inactivo" ? "inactivo" : u.cuota.estado} meses={u.cuota.mesesAdeudados} />,
+      // A los dados de baja no se les cobra: no tiene sentido mostrar el estado de la cuota.
+      render: (u) =>
+        u.estado === "activo" ? (
+          <EstadoBadge estado={u.cuota.estado} meses={u.cuota.mesesAdeudados} />
+        ) : (
+          <span className="text-muted" aria-label="No corresponde">—</span>
+        ),
     },
     {
       key: "ir",
@@ -91,7 +114,8 @@ export default function Usuarios() {
       <PageHeader
         title="Usuarios"
         description={data ? `${data.total} ${data.total === 1 ? "usuario" : "usuarios"}${hayFiltros ? " con estos filtros" : " activos"}` : "Buscá, filtrá y entrá al detalle de cada usuario."}
-        actions={<Button to="/usuarios/nuevo" icon={UserPlus} className="hidden lg:inline-flex">Nueva inscripción</Button>}
+        // En celular/tablet ya está el botón flotante "Inscribir"
+        actions={<div className="hidden lg:block"><Button to="/usuarios/nuevo" icon={UserPlus}>Nueva inscripción</Button></div>}
       />
 
       {/* Búsqueda y filtros: en celular, búsqueda arriba y filtros en dos columnas */}
