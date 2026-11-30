@@ -114,3 +114,8 @@ cwd: d:\front\userAdmin
 - **Regla de moroso ajustada:** cada mes vence el día 10. El mes de alta vence como mínimo 10 días después de la inscripción, para que quien se inscribe después del día 10 no quede moroso al instante.
 - Se probaron 38 casos contra una MongoDB en memoria (altas, duplicados, validación, inyección, estados, KPIs, filtros, paginación, deshacer pago, baja) y pasaron todos. Lint y build también pasan, y el bundle no contiene referencias a Mongo.
 - 2026-11-30: conexión alineada con los otros proyectos (una sola `MONGODB_URI` en `.env` con la base en el path, DNS forzado, `getCollections()`, timeout de 5 s). Pendiente del usuario: `MONGODB_URI` en `.env`. Después, mockups de Stitch → Bloque A.
+
+### 2026-11-30 — Deploy y login simple (adelantado de la fase 2)
+- Vercel publica desde GitHub (`danielCarlosRodriguez/userAdmin`) en `user-admin-lemon.vercel.app`. `MONGODB_URI` está cargada y la API conecta a Atlas.
+- Login con una contraseña compartida (`ADMIN_PASSWORD`) y una cookie firmada con HMAC (`SESSION_SECRET`), httpOnly, Secure, SameSite=Strict, de 12 h. Todos los endpoints quedan cerrados por defecto en `handler()`. Hay un freno de 5 intentos cada 15 min por IP (colección `login_attempts` con TTL).
+- 52 pruebas OK (14 de autenticación y 38 de negocio). La pantalla de login se hace en el Bloque A.

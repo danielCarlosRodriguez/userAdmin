@@ -6,7 +6,7 @@ Frontend: React 19, Vite y Tailwind v4. API: Vercel Functions (`/api`). Base de 
 ## Puesta en marcha local
 
 1. `npm install`
-2. Copiar `.env.example` a `.env` y completar `MONGODB_URI`, con el nombre de la base en el path (`...mongodb.net/userAdmin?...`).
+2. Copiar `.env.example` a `.env` y completar `MONGODB_URI`, `ADMIN_PASSWORD` y `SESSION_SECRET`. En `MONGODB_URI`, el nombre de la base va en el path (`...mongodb.net/userAdmin?...`).
 3. Abrir dos terminales:
    - `npm run dev:api` levanta la API en http://localhost:3001 y se reinicia sola si cambia `api/`.
    - `npm run dev` levanta el front. Vite redirige `/api` a la API local.
@@ -15,6 +15,20 @@ Alternativa: `npx vercel dev` (requiere `vercel login` y `vercel link`).
 
 > En MongoDB Atlas → Network Access hay que permitir `0.0.0.0/0`, porque Vercel no usa IPs fijas.
 > `api/_lib/db.js` fuerza el DNS 8.8.8.8 / 1.1.1.1 para resolver `mongodb+srv://` en routers GPON (igual que en Clara / escanerMan).
+
+## Autenticación
+
+Todos los endpoints exigen sesión, salvo los de `/api/auth/*`. Sin sesión responden **401**. Se controla en `handler()` ([api/_lib/http.js](api/_lib/http.js)), así que un endpoint nuevo nace protegido. Para abrir uno hay que pasar `{ public: true }` explícitamente.
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/api/auth/login` | `{ password }`. Si es correcta, deja una cookie `ua_session` (httpOnly, Secure, SameSite=Strict) que dura 12 h |
+| POST | `/api/auth/logout` | Borra la cookie |
+| GET | `/api/auth/me` | `{ authenticated }` |
+
+- Tras 5 intentos fallidos en 15 minutos desde la misma IP, el login responde **429**. Los intentos se guardan en `login_attempts` y Mongo los borra solos (índice TTL).
+- Si cambiás `ADMIN_PASSWORD`, todas las sesiones abiertas dejan de valer.
+- Si falta `ADMIN_PASSWORD` o `SESSION_SECRET`, la API responde 500: queda cerrada, nunca abierta.
 
 ## API
 
@@ -37,4 +51,3 @@ Errores: `{ error, details? }` con 400 (request mal formado), 404, 409 (document
 - `pendiente`: debe solo meses que todavía no vencieron.
 - `moroso`: debe al menos un mes vencido. Cada mes vence el día `DIA_LIMITE_PAGO` (10 por defecto). El mes de alta vence como mínimo `DIA_LIMITE_PAGO` días después de la inscripción.
 
-> ⚠️ Mientras no exista login (fase 2), la API es pública. Antes de cargar datos reales, activar Vercel → Settings → Deployment Protection.

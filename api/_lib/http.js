@@ -1,4 +1,5 @@
 import { ObjectId } from "mongodb";
+import { isAuthenticated } from "./auth.js";
 
 export class HttpError extends Error {
   constructor(status, message, details) {
@@ -32,10 +33,14 @@ function duplicateMessage(err) {
   return "Registro duplicado";
 }
 
-// Envuelve un handler para traducir errores a respuestas JSON consistentes.
-export function handler(fn) {
+/**
+ * Envuelve un handler: exige sesión (salvo { public: true }) y traduce errores a JSON.
+ * Protegido por defecto, para que ningún endpoint nuevo quede abierto por olvido.
+ */
+export function handler(fn, { public: isPublic = false } = {}) {
   return async (request) => {
     try {
+      if (!isPublic && !isAuthenticated(request)) throw new HttpError(401, "Sesión requerida");
       return await fn(request);
     } catch (err) {
       if (err instanceof HttpError) {

@@ -1,5 +1,6 @@
 import dns from "node:dns";
 import { MongoClient } from "mongodb";
+import { VENTANA_MIN } from "./auth.js";
 
 // Algunos routers (ISPs de fibra GPON, comunes en Uruguay) anuncian un DNS por
 // IPv6 link-local que el resolver de Node no puede usar, y eso rompe la
@@ -42,6 +43,9 @@ function ensureIndexes(db) {
       db.collection("members").createIndex({ apellido: 1, nombre: 1 }),
       db.collection("payments").createIndex({ memberId: 1, periodo: 1 }, { unique: true }),
       db.collection("payments").createIndex({ periodo: 1 }),
+      // Intentos de login fallidos: Mongo los borra solos al cerrarse la ventana.
+      db.collection("login_attempts").createIndex({ at: 1 }, { expireAfterSeconds: VENTANA_MIN * 60 }),
+      db.collection("login_attempts").createIndex({ ip: 1, at: 1 }),
     ]).catch((err) => {
       indexesReady = undefined;
       throw err;
@@ -56,5 +60,6 @@ export async function getCollections() {
   return {
     members: db.collection("members"),
     payments: db.collection("payments"),
+    loginAttempts: db.collection("login_attempts"),
   };
 }
