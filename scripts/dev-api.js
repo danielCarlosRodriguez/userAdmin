@@ -75,7 +75,17 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    // Otra instancia ya atiende ese puerto (por ejemplo `npm run dev:api` en otra terminal): se usa esa.
+    console.log(`API local: el puerto ${PORT} ya está en uso, se usa la API que ya está corriendo.`);
+    process.exit(0);
+  }
+  throw err;
+});
+
 server.listen(PORT, () => {
   console.log(`API local en http://localhost:${PORT}`);
-  if (!process.env.MONGODB_URI) console.warn("⚠️  Falta MONGODB_URI en .env.local");
+  const faltan = ["MONGODB_URI", "ADMIN_PASSWORD", "SESSION_SECRET"].filter((k) => !process.env[k]);
+  if (faltan.length) console.warn(`⚠️  Faltan en .env: ${faltan.join(", ")}`);
 });

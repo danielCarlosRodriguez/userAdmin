@@ -7,9 +7,13 @@ Frontend: React 19, Vite y Tailwind v4. API: Vercel Functions (`/api`). Base de 
 
 1. `npm install`
 2. Copiar `.env.example` a `.env` y completar `MONGODB_URI`, `ADMIN_PASSWORD` y `SESSION_SECRET`. En `MONGODB_URI`, el nombre de la base va en el path (`...mongodb.net/userAdmin?...`).
-3. Abrir dos terminales:
-   - `npm run dev:api` levanta la API en http://localhost:3001 y se reinicia sola si cambia `api/`.
-   - `npm run dev` levanta el front. Vite redirige `/api` a la API local.
+3. `npm run dev` levanta todo junto y se entra por http://localhost:5173:
+   - el front (Vite), que redirige `/api` a la API local;
+   - la API local en http://localhost:3001, que se reinicia sola si cambia algo en `api/` y se apaga con Ctrl+C.
+
+   `npm run dev:api` levanta solo la API (por ejemplo, para probarla con curl). Si ya está corriendo, `npm run dev` la reutiliza.
+
+**Datos de ejemplo:** `npm run seed:demo` carga 30 socios ficticios con pagos y `npm run seed:demo:borrar` los quita. Usan la base de `MONGODB_URI`.
 
 Alternativa: `npx vercel dev` (requiere `vercel login` y `vercel link`).
 
