@@ -25,10 +25,9 @@ App: Internal web admin panel (UI in Spanish) to enroll members and track their 
 Audience: A small internal staff team (2–5 people) at a club, gym, academy or similar membership organization. They use it every day at the front desk on a laptop, and sometimes on a phone. They are not technical. Speed matters most: find a member, see if this month is paid, record a payment in under 10 seconds.
 
 Visual vibe:
-- Calm, trustworthy and efficient, like a well-kept ledger. Not a flashy SaaS dashboard. Light theme by default.
-- Palette: warm off-white background #F7F5F0, surfaces #FFFFFF, ink text #1C1F26, muted text #6B6F76, borders #E4E1D8.
-  Primary accent deep teal #0F5C5A (hover #0B4745).
-  Status colors: paid/"Al día" green #2F7D4F on #E6F2EA; pending/"Pendiente" amber #A86A00 on #FBF1DC; overdue/"Moroso" brick red #B3412E on #F8E5E1.
+- Calm, trustworthy and efficient, like a well-kept ledger. Not a flashy SaaS dashboard.
+- Color palette: your choice. Pick a cohesive palette that fits the vibe above, with one primary accent color for actions.
+  The three payment statuses — "Al día" (paid), "Pendiente" (pending) and "Moroso" (overdue) — must each have their own clearly distinct color, used consistently across every screen.
 - Typography: headings in "Bricolage Grotesque" (600–700), body and UI in "Instrument Sans" (400–600), all amounts and dates in "JetBrains Mono" with tabular numerals. Do NOT use Inter or Roboto.
 - Generous whitespace, 8px spacing grid, 10px border radius, soft 1px borders instead of heavy shadows. Status shown as pill badges with icon + text (never color alone).
 - Left sidebar navigation on desktop (logo "userAdmin", items: Resumen, Usuarios, Cuotas, Nueva inscripción). On mobile it collapses into a top bar with a hamburger menu, plus a floating "+ Inscribir" button.
