@@ -1,0 +1,116 @@
+---
+fecha: 2026-11-29
+objetivo: Panel interno para inscribir usuarios y registrar a mano sus cuotas mensuales (React + API serverless en Vercel + MongoDB Atlas)
+cwd: d:\front\userAdmin
+---
+
+# Plan: Admin de usuarios con inscripción y control de cuotas mensuales
+
+## 1. Entendimiento del objetivo
+
+- **Qué:** un panel web interno con dos funciones en la fase 1:
+  1. **Inscripción de usuarios:** el staff carga a la persona con un formulario.
+  2. **Admin de cuotas mensuales:** el staff registra a mano quién pagó cada mes (efectivo o transferencia) y ve quién está al día y quién debe.
+- **Fase 2 (no entra ahora):** login para los administradores.
+- **Quién lo usa:** el equipo interno o staff.
+- **Stack:** React 19, Vite 8 y Tailwind v4, que ya están instalados. El backend son funciones serverless en `/api` dentro del **mismo proyecto de Vercel**, con **MongoDB Atlas** (el connection string ya existe).
+- **Diseño:** responsive equilibrado entre desktop y mobile. Los mockups salen de Stitch.
+
+## 2. Información faltante y supuestos
+
+- [Supuesto: el idioma de la UI es español, la moneda se muestra como `$ 1.500` y la zona horaria es America/Montevideo.]
+- [Supuesto: cada usuario tiene su **propio monto de cuota**, editable. Al registrar un pago se precarga ese monto, pero se puede cambiar.]
+- [Supuesto: **"moroso"** significa que el mes vigente sigue impago después del día 10, o que debe 2 o más meses. **"Pendiente"** significa que el mes vigente está impago y todavía no se considera moroso. Es una regla de negocio y conviene confirmarla.]
+- [Supuesto: el **documento** es único y sirve para detectar inscripciones duplicadas.]
+- [Supuesto: la baja es lógica (`estado: inactivo`), no se borra nada. Los inactivos no generan deuda.]
+- [Supuesto: el connection string se guardará como `MONGODB_URI` en las variables de entorno de Vercel y en `.env.local`.]
+- **Verificado:** el proyecto es un scaffold limpio. Tiene `src/App.jsx`, `main.jsx` e `index.css`, y no tiene router, carpeta `api/` ni repo git.
+
+## 3. Plan de trabajo
+
+**Modelo de datos (MongoDB)**
+
+- `members`: `nombre`, `apellido`, `documento` (índice único), `email`, `telefono`, `fechaNacimiento`, `fechaAlta`, `cuotaMensual`, `estado` (activo/inactivo), `notas`, `createdAt` y `updatedAt`.
+- `payments`: `memberId`, `periodo` ("YYYY-MM"), `monto`, `fechaPago`, `medio` (efectivo/transferencia/otro), `nota` y `createdAt`. Lleva un **índice único `(memberId, periodo)`** para que un mismo mes no se pueda pagar dos veces.
+
+**API (Vercel Functions, `/api`)**
+
+- `GET/POST /api/members` lista los usuarios (con búsqueda, filtros y paginación) y crea nuevos.
+- `GET/PATCH /api/members/[id]` devuelve el detalle de un usuario, lo edita o lo da de baja.
+- `GET /api/payments?periodo=YYYY-MM` y `GET /api/payments?memberId=...` consultan pagos.
+- `POST /api/payments` registra un pago y `DELETE /api/payments/[id]` lo deshace.
+- `GET /api/summary?periodo=YYYY-MM` devuelve los KPIs del mes y la lista de pendientes y morosos.
+
+**Bloques (orden y dependencias)**
+
+| Bloque | Contenido | Depende de |
+|---|---|---|
+| **A** | Sistema de diseño y layout (tokens, fuentes, sidebar, navegación responsive, Button, Badge, Input, Modal, Toast) y router (`react-router`) | Mockups de Stitch |
+| **B** | Backend base: `/api`, conexión a Mongo cacheada, validación de inputs, índices, `vercel.json`, desarrollo local con `vercel dev`, `.env.local` | Nada (se puede adelantar) |
+| **C** | Usuarios: formulario de inscripción, listado con búsqueda y filtros, detalle y edición | A + B |
+| **D** | Cuotas: vista del mes, modal "Registrar pago", deshacer pago, historial de 12 meses en el detalle | A + B + C |
+| **E** | Resumen (dashboard), deploy a Vercel y protección temporal del acceso | C + D |
+| *Fase 2* | Login de administradores | E |
+
+## 4. Casos límite y riesgos
+
+- **⚠️ Sin login, la API queda pública en internet.** Cualquiera con la URL podría leer datos personales. Como mitigación en la fase 1 propongo activar la **Deployment Protection** de Vercel (protección por password), o usar una API key compartida en un header. Se decide en el Bloque E.
+- **Conexiones a Mongo en serverless:** hay que cachear el cliente a nivel de módulo para no agotar las conexiones del cluster M0. En Atlas, Network Access tiene que permitir `0.0.0.0/0`, porque Vercel no tiene IPs fijas.
+- **Pago duplicado:** el índice único y la respuesta 409 lo frenan, y la UI muestra "Este mes ya está registrado".
+- **Fechas y zona horaria:** el `periodo` se guarda como string "YYYY-MM" y no se deriva de un `Date` en UTC. Así se evita que el día 1 a la madrugada caiga en el mes anterior.
+- **Meses anteriores a la fecha de alta:** no cuentan como deuda.
+- **Cambios de monto de cuota:** los pagos guardan su propio `monto`, así que el historial no cambia.
+- **Documento duplicado:** devuelve 409 y el formulario muestra el error junto al campo.
+- **Validación:** se valida en el cliente y también en el servidor, porque nunca hay que confiar solo en el front. Además se sanitiza la búsqueda (regex escapado) para evitar inyección NoSQL.
+- **Exportación de Stitch:** el código puede venir con Tailwind v3 o con HTML suelto. Lo voy a adaptar a componentes y a Tailwind v4 en lugar de pegarlo tal cual.
+
+## 5. Criterios de calidad
+
+- Se puede inscribir a un usuario, verlo en el listado y encontrarlo por nombre o documento.
+- Se puede registrar un pago del mes, y después verlo en el detalle y en el resumen. Deshacer el pago lo revierte.
+- No se puede registrar dos veces el mismo mes ni inscribir dos veces el mismo documento.
+- Los KPIs del resumen coinciden con los datos reales de Mongo.
+- Funciona igual de bien en 390px y en 1280px. En mobile no hay scroll horizontal y la tabla se convierte en cards.
+- Cumple WCAG AA: hay labels, foco visible, contraste suficiente y los badges usan texto además de color.
+- No hay secretos en el bundle del front: `MONGODB_URI` solo existe en el servidor, sin prefijo `VITE_`.
+- Hay estados de carga, de vacío y de error en cada vista.
+- Queda **incompleto** si falta alguno de estos puntos, si los pagos dependen solo del estado del front o si el deploy en Vercel no funciona.
+
+## 6. Plan de arranque
+
+**Bloque A en pausa** hasta tener los mockups de Stitch. El prompt está en `docs/stitch-prompt-2026-11-29-admin-usuarios-cuotas.md`.
+
+**Mientras tanto se puede adelantar el Bloque B (backend)**, que no depende del diseño:
+
+1. Instalar `mongodb` y crear `api/_lib/db.js` con el cliente cacheado.
+2. Crear `api/_lib/validate.js` con la validación de `member` y `payment`, sin librerías extra.
+3. Crear los endpoints `members`, `members/[id]`, `payments`, `payments/[id]` y `summary`.
+4. Crear el script `scripts/create-indexes.js`, que arma los índices únicos.
+5. Agregar `vercel.json` (SPA fallback, para que `/api` no choque con el router), `.env.example` y `.env.local` en `.gitignore`.
+6. Dejar documentado el desarrollo local con `npx vercel dev`.
+7. Probar con `curl` el alta de un usuario, el pago, el pago duplicado (409) y el summary.
+
+**Antes de arrancar necesito:**
+
+- Confirmación para adelantar el Bloque B.
+- Confirmación de la regla de "moroso" (ver supuestos).
+- Que pegues el `MONGODB_URI` vos mismo en `.env.local` (no lo compartas en el chat).
+
+## 7. Revisión del plan
+
+- **Contra los requisitos:** cubre la inscripción (Bloque C) y la admin manual de cuotas (Bloque D). React y el backend viven en el mismo proyecto de Vercel con Mongo. El login queda explícitamente para la fase 2, sin adelantarlo.
+- **Lo que no se agregó:** cobro online, roles, emails y exportaciones. Ninguno se pidió.
+- **Punto débil a conocer:** la exposición pública de la API mientras no haya login. Por eso la mitigación queda incluida en el Bloque E.
+- **Riesgo de re-trabajo:** el esquema de `payments` (con `periodo` como string más el índice único) es la decisión más difícil de cambiar después. Conviene validarlo ahora.
+- **Para la fase 2:** la API ya queda centralizada, así que sumar el login (por ejemplo con JWT en cookie httpOnly y un middleware en `/api`) no obliga a reestructurar nada.
+
+---
+
+## Avance
+
+### 2026-11-29 — Bloque B (backend) ✅
+- API completa en `api/` (members, payments, summary) y servidor local en `scripts/dev-api.js` (`npm run dev:api`). Vite hace proxy de `/api`.
+- Los índices únicos se crean solos en la primera conexión, así que no hace falta correr un script aparte.
+- **Regla de moroso ajustada:** cada mes vence el día 10. El mes de alta vence como mínimo 10 días después de la inscripción, para que quien se inscribe después del día 10 no quede moroso al instante.
+- Se probaron 38 casos contra una MongoDB en memoria (altas, duplicados, validación, inyección, estados, KPIs, filtros, paginación, deshacer pago, baja) y pasaron todos. Lint y build también pasan, y el bundle no contiene referencias a Mongo.
+- Pendiente del usuario: `MONGODB_URI` en `.env.local`. Después, mockups de Stitch → Bloque A.

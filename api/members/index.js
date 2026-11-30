@@ -1,0 +1,85 @@
+import { getDb } from "../_lib/db.js";
+import { handler, HttpError, json, readJson, searchParams } from "../_lib/http.js";
+import { validateMember } from "../_lib/validate.js";
+import { currentPeriodo, isPeriodo } from "../_lib/periodo.js";
+import { estadoCuota, pagosPorMiembro, toMember } from "../_lib/cuotas.js";
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const FILTROS_CUOTA = ["al_dia", "pendiente", "moroso"];
+
+/**
+ * GET /api/members?q=&estado=activo|inactivo&cuota=al_dia|pendiente|moroso&periodo=YYYY-MM&page=1&limit=20
+ */
+export const GET = handler(async (request) => {
+  const params = searchParams(request);
+  const q = (params.get("q") || "").trim().slice(0, 80);
+  const estado = params.get("estado");
+  const cuota = params.get("cuota");
+  const periodo = params.get("periodo") || currentPeriodo();
+  const page = Math.max(1, Number.parseInt(params.get("page"), 10) || 1);
+  const limit = Math.min(100, Math.max(1, Number.parseInt(params.get("limit"), 10) || 20));
+
+  if (!isPeriodo(periodo)) throw new HttpError(400, "Período inválido (AAAA-MM)");
+  if (estado && !["activo", "inactivo"].includes(estado)) throw new HttpError(400, "Estado inválido");
+  if (cuota && !FILTROS_CUOTA.includes(cuota)) throw new HttpError(400, "Filtro de cuota inválido");
+
+  const filter = {};
+  if (estado) filter.estado = estado;
+  if (q) {
+    const re = new RegExp(escapeRegex(q), "i");
+    const doc = q.replace(/[.\-\s]/g, "");
+    filter.$or = [{ nombre: re }, { apellido: re }, { email: re }, ...(doc ? [{ documento: new RegExp(escapeRegex(doc), "i") }] : [])];
+  }
+
+  const db = await getDb();
+  const members = db.collection("members");
+  const sort = { apellido: 1, nombre: 1 };
+
+  let docs;
+  let total;
+  if (cuota) {
+    // El estado de cuota se calcula en memoria: se trae todo lo que matchea y se pagina después.
+    // Suficiente para la escala de un equipo interno (miles de usuarios).
+    const all = await members.find(filter).sort(sort).toArray();
+    const pagos = await pagosPorMiembro(db, all.map((m) => m._id), periodo);
+    const filtered = all
+      .map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo) }))
+      .filter((x) => x.cuota.estado === cuota);
+    total = filtered.length;
+    docs = filtered.slice((page - 1) * limit, page * limit);
+  } else {
+    [total, docs] = await Promise.all([
+      members.countDocuments(filter),
+      members.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).toArray(),
+    ]);
+    const pagos = await pagosPorMiembro(db, docs.map((m) => m._id), periodo);
+    docs = docs.map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo) }));
+  }
+
+  return json({
+    items: docs.map(({ m, cuota }) => ({ ...toMember(m), cuota })),
+    total,
+    page,
+    limit,
+    periodo,
+  });
+});
+
+/** POST /api/members — inscripción */
+export const POST = handler(async (request) => {
+  const data = validateMember(await readJson(request));
+  const now = new Date();
+  const doc = {
+    email: null,
+    telefono: null,
+    fechaNacimiento: null,
+    notas: null,
+    ...data,
+    estado: "activo",
+    createdAt: now,
+    updatedAt: now,
+  };
+  const db = await getDb();
+  const { insertedId } = await db.collection("members").insertOne(doc);
+  return json(toMember({ _id: insertedId, ...doc }), 201);
+});

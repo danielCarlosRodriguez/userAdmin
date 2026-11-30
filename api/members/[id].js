@@ -1,0 +1,37 @@
+import { getDb } from "../_lib/db.js";
+import { handler, HttpError, json, lastPathSegment, parseObjectId, readJson } from "../_lib/http.js";
+import { validateMember } from "../_lib/validate.js";
+import { currentPeriodo } from "../_lib/periodo.js";
+import { estadoCuota, pagosPorMiembro, toMember, toPayment } from "../_lib/cuotas.js";
+
+/** GET /api/members/:id — detalle + estado de cuota del mes actual + historial de pagos */
+export const GET = handler(async (request) => {
+  const _id = parseObjectId(lastPathSegment(request));
+  const db = await getDb();
+  const member = await db.collection("members").findOne({ _id });
+  if (!member) throw new HttpError(404, "Usuario no encontrado");
+
+  const periodo = currentPeriodo();
+  const [pagosMap, historial] = await Promise.all([
+    pagosPorMiembro(db, [_id], periodo),
+    db.collection("payments").find({ memberId: _id }).sort({ periodo: -1 }).toArray(),
+  ]);
+
+  return json({
+    ...toMember(member),
+    cuota: { periodo, ...estadoCuota(member, pagosMap.get(_id.toString()), periodo) },
+    pagos: historial.map(toPayment),
+  });
+});
+
+/** PATCH /api/members/:id — edición parcial. Dar de baja = { "estado": "inactivo" } */
+export const PATCH = handler(async (request) => {
+  const _id = parseObjectId(lastPathSegment(request));
+  const data = validateMember(await readJson(request), { partial: true });
+  const db = await getDb();
+  const updated = await db
+    .collection("members")
+    .findOneAndUpdate({ _id }, { $set: { ...data, updatedAt: new Date() } }, { returnDocument: "after" });
+  if (!updated) throw new HttpError(404, "Usuario no encontrado");
+  return json(toMember(updated));
+});

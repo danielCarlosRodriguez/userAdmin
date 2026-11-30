@@ -1,0 +1,135 @@
+import { HttpError, parseObjectId } from "./http.js";
+import { isFecha, isPeriodo, today } from "./periodo.js";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const TELEFONO_RE = /^[\d\s+()-]{6,30}$/;
+const DOCUMENTO_RE = /^[A-Za-z0-9]{5,20}$/;
+export const MEDIOS_PAGO = ["efectivo", "transferencia", "otro"];
+export const ESTADOS_MIEMBRO = ["activo", "inactivo"];
+
+const isEmpty = (v) => v === undefined || v === null || (typeof v === "string" && v.trim() === "");
+
+function text(value, { max, required, label }, errors, key) {
+  if (isEmpty(value)) {
+    if (required) errors[key] = `${label} es obligatorio`;
+    return null;
+  }
+  if (typeof value !== "string") {
+    errors[key] = `${label} debe ser texto`;
+    return null;
+  }
+  const v = value.trim();
+  if (v.length > max) errors[key] = `${label} admite hasta ${max} caracteres`;
+  return v;
+}
+
+function money(value, { required, min, label }, errors, key) {
+  if (isEmpty(value)) {
+    if (required) errors[key] = `${label} es obligatorio`;
+    return null;
+  }
+  const n = typeof value === "string" ? Number(value.replace(",", ".")) : value;
+  if (typeof n !== "number" || !Number.isFinite(n) || n < min || n > 10_000_000) {
+    errors[key] = `${label} debe ser un número válido${min > 0 ? " mayor a 0" : ""}`;
+    return null;
+  }
+  return Math.round(n * 100) / 100;
+}
+
+function fecha(value, { required, label, noFutura }, errors, key) {
+  if (isEmpty(value)) {
+    if (required) errors[key] = `${label} es obligatoria`;
+    return null;
+  }
+  if (!isFecha(value)) {
+    errors[key] = `${label} no es una fecha válida (AAAA-MM-DD)`;
+    return null;
+  }
+  if (noFutura && value > today()) errors[key] = `${label} no puede ser futura`;
+  return value;
+}
+
+/**
+ * Valida y limpia los datos de un usuario.
+ * partial=true (PATCH): solo valida los campos presentes y permite vaciar opcionales.
+ */
+export function validateMember(body, { partial = false } = {}) {
+  const errors = {};
+  const out = {};
+  const has = (k) => Object.hasOwn(body, k);
+  const need = (k) => !partial || has(k);
+
+  if (need("nombre")) out.nombre = text(body.nombre, { max: 80, required: true, label: "Nombre" }, errors, "nombre");
+  if (need("apellido")) out.apellido = text(body.apellido, { max: 80, required: true, label: "Apellido" }, errors, "apellido");
+
+  if (need("documento")) {
+    const raw = text(body.documento, { max: 30, required: true, label: "Documento" }, errors, "documento");
+    if (raw !== null) {
+      const doc = raw.replace(/[.\-\s]/g, "").toUpperCase();
+      if (!DOCUMENTO_RE.test(doc)) errors.documento = "Documento inválido (5 a 20 letras o números)";
+      out.documento = doc;
+    }
+  }
+
+  if (has("email")) {
+    const email = text(body.email, { max: 120, label: "Email" }, errors, "email");
+    if (email !== null && !EMAIL_RE.test(email)) errors.email = "Email inválido";
+    out.email = email?.toLowerCase() ?? null;
+  }
+
+  if (has("telefono")) {
+    const tel = text(body.telefono, { max: 30, label: "Teléfono" }, errors, "telefono");
+    if (tel !== null && !TELEFONO_RE.test(tel)) errors.telefono = "Teléfono inválido";
+    out.telefono = tel;
+  }
+
+  if (has("fechaNacimiento")) {
+    out.fechaNacimiento = fecha(body.fechaNacimiento, { label: "Fecha de nacimiento", noFutura: true }, errors, "fechaNacimiento");
+  }
+
+  if (need("fechaAlta")) {
+    const value = isEmpty(body.fechaAlta) && !partial ? today() : body.fechaAlta;
+    out.fechaAlta = fecha(value, { required: true, label: "Fecha de alta" }, errors, "fechaAlta");
+  }
+
+  if (need("cuotaMensual")) {
+    out.cuotaMensual = money(body.cuotaMensual, { required: true, min: 0, label: "Cuota mensual" }, errors, "cuotaMensual");
+  }
+
+  if (has("notas")) out.notas = text(body.notas, { max: 500, label: "Notas" }, errors, "notas");
+
+  if (partial && has("estado")) {
+    if (!ESTADOS_MIEMBRO.includes(body.estado)) errors.estado = "Estado inválido";
+    else out.estado = body.estado;
+  }
+
+  if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
+  if (partial && !Object.keys(out).length) throw new HttpError(400, "No hay campos para actualizar");
+  return out;
+}
+
+export function validatePayment(body) {
+  const errors = {};
+  const out = {};
+
+  try {
+    out.memberId = parseObjectId(body.memberId);
+  } catch {
+    errors.memberId = "Usuario inválido";
+  }
+
+  if (!isPeriodo(body.periodo)) errors.periodo = "Período inválido (AAAA-MM)";
+  else out.periodo = body.periodo;
+
+  out.monto = money(body.monto, { min: 0.01, label: "Monto" }, errors, "monto"); // null => se usa la cuota del usuario
+  out.fechaPago = fecha(isEmpty(body.fechaPago) ? today() : body.fechaPago, { required: true, label: "Fecha de pago", noFutura: true }, errors, "fechaPago");
+
+  const medio = isEmpty(body.medio) ? "efectivo" : body.medio;
+  if (!MEDIOS_PAGO.includes(medio)) errors.medio = "Medio de pago inválido";
+  else out.medio = medio;
+
+  out.nota = text(body.nota, { max: 300, label: "Nota" }, errors, "nota");
+
+  if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
+  return out;
+}

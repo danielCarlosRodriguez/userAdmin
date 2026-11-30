@@ -1,0 +1,51 @@
+import { getDb } from "./_lib/db.js";
+import { handler, HttpError, json, searchParams } from "./_lib/http.js";
+import { addMonths, currentPeriodo, isPeriodo } from "./_lib/periodo.js";
+import { estadoCuota, pagosPorMiembro } from "./_lib/cuotas.js";
+
+/**
+ * GET /api/summary?periodo=YYYY-MM
+ * KPIs del mes + estado de cuota de cada usuario activo que ya estaba inscrito en ese mes.
+ * Alimenta tanto el Resumen como la vista "Cuotas del mes".
+ */
+export const GET = handler(async (request) => {
+  const periodo = searchParams(request).get("periodo") || currentPeriodo();
+  if (!isPeriodo(periodo)) throw new HttpError(400, "Período inválido (AAAA-MM)");
+
+  const db = await getDb();
+  const finDelMes = `${addMonths(periodo, 1)}-01`; // fechaAlta < primer día del mes siguiente
+  const [activos, recaudacion] = await Promise.all([
+    db
+      .collection("members")
+      .find({ estado: "activo", fechaAlta: { $lt: finDelMes } })
+      .project({ nombre: 1, apellido: 1, documento: 1, telefono: 1, cuotaMensual: 1, fechaAlta: 1, estado: 1 })
+      .sort({ apellido: 1, nombre: 1 })
+      .toArray(),
+    db
+      .collection("payments")
+      .aggregate([{ $match: { periodo } }, { $group: { _id: null, total: { $sum: "$monto" }, cantidad: { $sum: 1 } } }])
+      .toArray(),
+  ]);
+
+  const pagos = await pagosPorMiembro(db, activos.map((m) => m._id), periodo);
+  const items = activos.map(({ _id, ...m }) => ({
+    id: _id.toString(),
+    ...m,
+    ...estadoCuota(m, pagos.get(_id.toString()), periodo),
+  }));
+
+  const count = (estado) => items.filter((i) => i.estado === estado).length;
+  return json({
+    periodo,
+    kpis: {
+      activos: items.length,
+      pagaronEsteMes: items.filter((i) => i.pagoDelMes).length,
+      alDia: count("al_dia"),
+      pendientes: count("pendiente"),
+      morosos: count("moroso"),
+      recaudado: recaudacion[0]?.total ?? 0, // incluye pagos de usuarios dados de baja luego
+      pagosRegistrados: recaudacion[0]?.cantidad ?? 0,
+    },
+    items,
+  });
+});
