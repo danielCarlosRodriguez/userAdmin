@@ -54,7 +54,7 @@ export default function Resumen() {
     );
   }
 
-  const esperado = items.reduce((s, i) => s + i.cuotaMensual, 0);
+  const esperado = items.reduce((s, i) => s + (i.cuotaDelMes ?? i.cuotaMensual), 0);
   const deudaMorosos = items.filter((i) => i.estado === "moroso").reduce((s, i) => s + (i.deudaEstimada || 0), 0);
   const paraCobrar = items
     .filter((i) => i.estado === "moroso" || i.estado === "pendiente")
@@ -101,7 +101,7 @@ export default function Resumen() {
                       {u.nombre} {u.apellido}
                     </Link>
                     <span className="num text-sm text-muted">
-                      {u.mesesAdeudados > 0 ? `Debe ${formatMonto(u.deudaEstimada)}` : formatMonto(u.cuotaMensual)}
+                      {u.mesesAdeudados > 0 ? `Debe ${formatMonto(u.deudaEstimada)}` : formatMonto(u.cuotaDelMes ?? u.cuotaMensual)}
                       {u.telefono && ` · ${u.telefono}`}
                     </span>
                   </div>

@@ -7,6 +7,7 @@ import Card from "../ui/Card.jsx";
 import Field, { Input, Select, Textarea } from "../ui/Field.jsx";
 import { formatMonto, hoy } from "../../lib/format.js";
 import { esAdmin } from "../../lib/roles.js";
+import { esPromo, formatDuracion } from "../../lib/planes.js";
 import { useApi } from "../../lib/useApi.js";
 import { validarUsuario } from "../../lib/validarUsuario.js";
 
@@ -41,12 +42,22 @@ export default function UsuarioForm({ initial, onSubmit, onCancel, submitLabel =
   const planes = planesData?.items ?? null;
   const planesElegibles = planes?.filter((p) => p.activo || p.id === initial.planId) ?? [];
   const elegido = planes?.find((p) => p.id === values.planId);
+  const siguiente = planes?.find((p) => p.id === elegido?.planSiguienteId);
+  // Al editar, si se cambia a una promo, arranca este mes; al inscribir, en el mes de alta.
+  const cambiaPlan = Boolean(initial.planId) && values.planId !== initial.planId;
   const planHint = planes && planesElegibles.length === 0 ? (
     esAdmin(user) ? (
       <>Todavía no hay planes. <Link to="/planes" className="font-semibold text-accent-text underline">Creá uno en Planes</Link>.</>
     ) : (
       "Todavía no hay planes. Pedile a un administrador que cree uno."
     )
+  ) : elegido && esPromo(elegido) ? (
+    <>
+      <strong className="num text-ink">{formatMonto(elegido.precio)}</strong> durante {formatDuracion(elegido.duracionMeses)}{" "}
+      ({cambiaPlan ? "desde este mes" : "desde el mes de alta"}), después pasa a{" "}
+      <strong className="text-ink">{siguiente?.nombre ?? "otro plan"}</strong>
+      {siguiente && <> (<span className="num">{formatMonto(siguiente.precio)}</span>)</>}.
+    </>
   ) : elegido ? (
     <>Cuota mensual: <strong className="num text-ink">{formatMonto(elegido.precio)}</strong></>
   ) : (

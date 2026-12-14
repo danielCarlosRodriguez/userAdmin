@@ -41,6 +41,8 @@ function ensureIndexes(db) {
       db.collection("members").createIndex({ documento: 1 }, { unique: true }),
       db.collection("members").createIndex({ apellido: 1, nombre: 1 }),
       db.collection("members").createIndex({ planId: 1 }),
+      // Promos en curso que vencen (ver aplicarVencimientos en promos.js).
+      db.collection("members").createIndex({ "promos.hasta": 1 }, { sparse: true }),
       db.collection("plans").createIndex({ nombreKey: 1 }, { unique: true }),
       db.collection("payments").createIndex({ memberId: 1, periodo: 1 }, { unique: true }),
       db.collection("payments").createIndex({ periodo: 1 }),

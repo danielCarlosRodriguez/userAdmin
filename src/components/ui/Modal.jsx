@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 export default function Modal({ open, onClose, title, description, children, footer }) {
   const ref = useRef(null);
   const titleId = useId();
+  const pressedOnBackdrop = useRef(false);
 
   useEffect(() => {
     const dlg = ref.current;
@@ -24,7 +25,14 @@ export default function Modal({ open, onClose, title, description, children, foo
         e.preventDefault(); // Escape: dejamos que el padre decida cerrar
         onClose?.();
       }}
-      onClick={(e) => e.target === ref.current && onClose?.()} // clic en la capa oscura
+      // Clic en la capa oscura: solo si el clic empezó Y terminó ahí. Si empezó adentro (por ejemplo,
+      // seleccionando el texto de un campo) y se soltó afuera, el navegador igual lo reporta como un
+      // clic en el <dialog>, y no hay que cerrar.
+      onMouseDown={(e) => (pressedOnBackdrop.current = e.target === ref.current)}
+      onClick={(e) => {
+        if (e.target === ref.current && pressedOnBackdrop.current) onClose?.();
+        pressedOnBackdrop.current = false;
+      }}
       className="m-0 mt-auto w-full max-w-none rounded-t-2xl bg-surface p-0 text-ink shadow-pop
                  sm:m-auto sm:max-w-lg sm:rounded-card"
     >

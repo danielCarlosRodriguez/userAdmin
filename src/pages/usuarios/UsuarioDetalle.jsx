@@ -18,6 +18,7 @@ import VolverA from "../../components/ui/VolverA.jsx";
 import { api } from "../../lib/api.js";
 import { cn } from "../../lib/cn.js";
 import { formatDocumento, formatFecha, formatMonto, formatPeriodo, periodoActual } from "../../lib/format.js";
+import { promoEnCurso } from "../../lib/cuotas.js";
 import { useApi } from "../../lib/useApi.js";
 
 const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -147,6 +148,7 @@ export default function UsuarioDetalle() {
   const columnasPagos = [
     { key: "periodo", header: "Mes", mobile: "title", render: (p) => formatPeriodo(p.periodo) },
     { key: "monto", header: "Monto", mobile: "aside", align: "right", render: (p) => <span className="num font-semibold">{formatMonto(p.monto)}</span> },
+    { key: "plan", header: "Plan", mobile: "meta", render: (p) => <PlanChip plan={p.plan} plain /> },
     { key: "fechaPago", header: "Fecha de pago", mobile: "meta", render: (p) => <span className="num">{formatFecha(p.fechaPago)}</span> },
     { key: "medio", header: "Medio", mobile: "meta", render: (p) => MEDIOS[p.medio] ?? p.medio },
     { key: "nota", header: "Nota", mobile: "subtitle", className: "text-muted", render: (p) => p.nota || "" },
@@ -207,6 +209,13 @@ export default function UsuarioDetalle() {
                 <span className="num text-lg font-semibold">{formatMonto(u.cuotaMensual)}</span>
                 <span className="text-sm text-muted">/ mes</span>
               </span>
+              {promoEnCurso(u) && (
+                <p className="mt-1.5 text-sm text-accent-text">
+                  Promo hasta {formatPeriodo(promoEnCurso(u).hasta).toLowerCase()}. Después pasa a{" "}
+                  <strong>{promoEnCurso(u).planSiguiente.nombre ?? "otro plan"}</strong>
+                  {promoEnCurso(u).planSiguiente.precio != null && <> (<span className="num">{formatMonto(promoEnCurso(u).planSiguiente.precio)}</span>)</>}.
+                </p>
+              )}
             </Dato>
             <Dato label="Pago del mes">
               {cuota.pagoDelMes ? <span className="num">{formatFecha(cuota.pagoDelMes.fechaPago)}</span> : activo ? "Sin pagar" : null}

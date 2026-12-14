@@ -69,7 +69,7 @@ export default function Cuotas() {
       ),
     },
     { key: "documento", header: "Documento", mobile: "subtitle", render: (u) => <span className="num">{formatDocumento(u.documento)}</span> },
-    { key: "cuota", header: "Cuota", mobile: "meta", align: "right", render: (u) => <span className="num">{formatMonto(u.cuotaMensual)}</span> },
+    { key: "cuota", header: "Cuota", mobile: "meta", align: "right", render: (u) => <span className="num">{formatMonto(u.cuotaDelMes ?? u.cuotaMensual)}</span> },
     {
       key: "pago",
       header: "Pago del mes",

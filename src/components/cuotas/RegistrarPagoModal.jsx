@@ -5,18 +5,20 @@ import Field, { Input, Select, Textarea } from "../ui/Field.jsx";
 import Modal from "../ui/Modal.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { api } from "../../lib/api.js";
+import { cuotaDelMes } from "../../lib/cuotas.js";
 import { formatMonto, formatPeriodo, hoy, parseMonto } from "../../lib/format.js";
 
 /**
  * Ventana para registrar el pago de un mes.
- * usuario: { id, nombre, apellido, cuotaMensual } · periodo: mes propuesto ("YYYY-MM")
+ * usuario: { id, nombre, apellido, cuotaMensual, promos } · periodo: mes propuesto ("YYYY-MM")
+ * El monto propuesto es la cuota de ese mes (con promo, si corresponde) y se actualiza al cambiar el mes.
  * Se monta solo cuando está abierta (key por usuario+mes), así los campos arrancan limpios.
  */
 export default function RegistrarPagoModal({ usuario, periodo, onClose, onSaved }) {
   const toast = useToast();
   const [values, setValues] = useState({
     periodo,
-    monto: String(usuario.cuotaMensual ?? ""),
+    monto: String(cuotaDelMes(usuario, periodo) ?? ""),
     fechaPago: hoy(),
     medio: "efectivo",
     nota: "",
@@ -26,7 +28,14 @@ export default function RegistrarPagoModal({ usuario, periodo, onClose, onSaved 
   const [saving, setSaving] = useState(false);
 
   const set = (k) => (e) => {
-    setValues((v) => ({ ...v, [k]: e.target.value }));
+    const value = e.target.value;
+    setValues((v) => {
+      // Si cambia el mes y el monto era la cuota del mes anterior (no lo tocó), se propone la del mes nuevo.
+      if (k === "periodo" && value && parseMonto(v.monto) === cuotaDelMes(usuario, v.periodo)) {
+        return { ...v, periodo: value, monto: String(cuotaDelMes(usuario, value) ?? "") };
+      }
+      return { ...v, [k]: value };
+    });
     setErrors(({ [k]: _omit, ...rest }) => rest);
     setGeneral("");
   };
@@ -59,14 +68,15 @@ export default function RegistrarPagoModal({ usuario, periodo, onClose, onSaved 
   }
 
   const montoNum = parseMonto(values.monto);
-  const distinto = montoNum !== null && montoNum !== usuario.cuotaMensual;
+  const cuota = cuotaDelMes(usuario, values.periodo || periodo);
+  const distinto = montoNum !== null && montoNum !== cuota;
 
   return (
     <Modal
       open
       onClose={() => !saving && onClose()}
       title="Registrar pago"
-      description={`${usuario.nombre} ${usuario.apellido} · cuota ${formatMonto(usuario.cuotaMensual)}`}
+      description={`${usuario.nombre} ${usuario.apellido} · cuota ${formatMonto(cuota)}`}
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={saving}>Cancelar</Button>
@@ -78,7 +88,7 @@ export default function RegistrarPagoModal({ usuario, periodo, onClose, onSaved 
         <Field label="Mes que paga" error={errors.periodo} required>
           {(p) => <Input {...p} type="month" value={values.periodo} onChange={set("periodo")} />}
         </Field>
-        <Field label="Monto ($)" error={errors.monto} hint={distinto ? `Distinto a la cuota (${formatMonto(usuario.cuotaMensual)})` : undefined} required>
+        <Field label="Monto ($)" error={errors.monto} hint={distinto ? `Distinto a la cuota (${formatMonto(cuota)})` : undefined} required>
           {(p) => <Input {...p} inputMode="decimal" className="num" value={values.monto} onChange={set("monto")} />}
         </Field>
         <Field label="Fecha de pago" error={errors.fechaPago} required>

@@ -87,6 +87,17 @@ Errores: `{ error, details? }` con 400 (request mal formado), 403 (el rol no alc
 
 Cada usuario tiene un plan (`planId`) y su cuota mensual es el precio del plan. Si cambia el precio, cambia para todos los que lo tienen. Los pagos ya registrados conservan su monto. Un plan archivado no se puede asignar a nuevos usuarios, pero quienes ya lo tienen lo conservan.
 
+#### Promos (planes con vencimiento)
+
+Un plan puede tener **duración** (de 1 a 11 meses, 1 año o 2 años) y un plan al que **pasa al terminar**. Ejemplo: "Promo 50%", $600 durante 6 meses, después pasa a "Normal". Sin duración, el plan no vence.
+
+- Al inscribir a alguien con una promo, la promo arranca en el mes de alta. Si se le cambia a una promo después, arranca ese mes.
+- Al usuario se le guarda una copia de la promo (`promos`: precio, desde, hasta y plan siguiente). Cuando termina, pasa solo al plan siguiente la primera vez que se consulta la API (no hace falta un proceso programado).
+- La cuota es **la de cada mes**: los meses de promo valen el precio de la promo, aunque ya haya pasado al plan siguiente. Así se calculan la deuda, el monto propuesto al registrar un pago y lo esperado en el resumen.
+- Si se le cambia el plan a mano a mitad de la promo, la promo se corta en el mes anterior.
+- Cambiar el precio de la promo cambia lo que pagan quienes la están usando. Cambiar la duración o el plan siguiente solo afecta a las próximas asignaciones.
+- El plan siguiente tiene que ser uno sin vencimiento (no se encadenan promos), y no se puede eliminar mientras alguna promo o algún usuario vaya a pasar a él.
+
 `npm run migrar:planes` (simulación) y `npm run migrar:planes -- --aplicar` asignan plan a usuarios cargados antes de que existieran los planes. Agrupan por la cuota que pagaban y no cambian lo que paga nadie.
 
 ### Estados de cuota

@@ -2,7 +2,9 @@ import { getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, parseObjectId, readJson, searchParams } from "../_lib/http.js";
 import { validatePayment } from "../_lib/validate.js";
 import { addMonths, currentPeriodo, isPeriodo, periodoOf } from "../_lib/periodo.js";
-import { toPayment } from "../_lib/cuotas.js";
+import { cuotaDelMes, planDelMes, toPayment } from "../_lib/cuotas.js";
+import { mapaPlanes } from "../_lib/planes.js";
+import { aplicarVencimientos } from "../_lib/promos.js";
 
 const MAX_MESES_ADELANTADOS = 12;
 
@@ -28,7 +30,8 @@ export const GET = handler(async (request) => {
 /** POST /api/payments — registra el pago de un mes */
 export const POST = handler(async (request, { staff }) => {
   const data = validatePayment(await readJson(request));
-  const { members, payments } = await getCollections();
+  const { members, payments, plans } = await getCollections();
+  await aplicarVencimientos({ members, plans });
 
   const member = await members.findOne({ _id: data.memberId });
   if (!member) throw new HttpError(404, "Usuario no encontrado");
@@ -40,9 +43,14 @@ export const POST = handler(async (request, { staff }) => {
     throw new HttpError(422, `No se pueden registrar pagos con más de ${MAX_MESES_ADELANTADOS} meses de adelanto`);
   }
 
+  const planes = await mapaPlanes(plans);
+  // Se guarda con qué plan se pagó ese mes (ej. "Promo 50%"), aunque después el usuario cambie de plan.
+  const planId = planDelMes(member, data.periodo);
+  const nombrePlan = planes.get(String(planId))?.nombre ?? member.promos?.find((p) => p.planId.equals(planId))?.nombre;
   const doc = {
     ...data,
-    monto: data.monto ?? member.cuotaMensual,
+    monto: data.monto ?? cuotaDelMes(member, data.periodo, planes), // la cuota de ese mes (promo o no)
+    plan: planId ? { id: planId, nombre: nombrePlan ?? null } : null,
     registradoPor: { id: staff._id, nombre: staff.nombre, email: staff.email },
     createdAt: new Date(),
   };

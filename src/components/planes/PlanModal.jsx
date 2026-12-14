@@ -1,21 +1,26 @@
 import { useState } from "react";
 import { Check, Save, TriangleAlert } from "lucide-react";
 import Button from "../ui/Button.jsx";
-import Field, { Input, Textarea } from "../ui/Field.jsx";
+import Field, { Input, Select, Textarea } from "../ui/Field.jsx";
 import Modal from "../ui/Modal.jsx";
 import { useToast } from "../ui/Toast.jsx";
 import { api } from "../../lib/api.js";
 import { cn } from "../../lib/cn.js";
 import { formatMonto, parseMonto } from "../../lib/format.js";
-import { COLORES_PLAN } from "../../lib/planes.js";
+import { COLORES_PLAN, DURACIONES_PLAN, esPromo, formatDuracion } from "../../lib/planes.js";
 
-/** Crear (plan = null) o editar un plan. Si cambia el precio, avisa a cuántos usuarios afecta. */
-export default function PlanModal({ plan, onClose, onSaved }) {
+/**
+ * Crear (plan = null) o editar un plan. Si cambia el precio, avisa a cuántos usuarios afecta.
+ * `planes`: todos los planes, para elegir a cuál pasa una promo al terminar.
+ */
+export default function PlanModal({ plan, planes = [], onClose, onSaved }) {
   const toast = useToast();
   const editando = Boolean(plan);
   const [values, setValues] = useState({
     nombre: plan?.nombre ?? "",
     precio: plan ? String(plan.precio) : "",
+    duracionMeses: plan?.duracionMeses ? String(plan.duracionMeses) : "",
+    planSiguienteId: plan?.planSiguienteId ?? "",
     descripcion: plan?.descripcion ?? "",
     color: plan?.color ?? "indigo",
   });
@@ -30,6 +35,10 @@ export default function PlanModal({ plan, onClose, onSaved }) {
   };
 
   const precio = parseMonto(values.precio);
+  const vence = values.duracionMeses !== "";
+  // A qué plan puede pasar: otro plan activo que no vence (no se encadenan promos).
+  const siguientes = planes.filter((p) => p.id !== plan?.id && p.activo && !esPromo(p));
+  const siguiente = planes.find((p) => p.id === values.planSiguienteId);
   const cambiaPrecio = editando && precio !== null && precio !== plan.precio;
 
   async function submit(e) {
@@ -40,9 +49,17 @@ export default function PlanModal({ plan, onClose, onSaved }) {
     if (values.precio.trim() === "") errs.precio = "Indicá el precio mensual";
     else if (precio === null || precio <= 0) errs.precio = "Ingresá un monto mayor a 0 (ej.: 1500)";
     if (values.descripcion.length > 200) errs.descripcion = "Máximo 200 caracteres";
+    if (vence && !values.planSiguienteId) errs.planSiguienteId = "Elegí a qué plan pasa al terminar";
     if (Object.keys(errs).length) return setErrors(errs);
 
-    const body = { nombre: values.nombre.trim(), precio, descripcion: values.descripcion.trim(), color: values.color };
+    const body = {
+      nombre: values.nombre.trim(),
+      precio,
+      duracionMeses: vence ? Number(values.duracionMeses) : null,
+      planSiguienteId: vence ? values.planSiguienteId : null,
+      descripcion: values.descripcion.trim(),
+      color: values.color,
+    };
     setSaving(true);
     try {
       const r = await api(editando ? `/plans/${plan.id}` : "/plans", { method: editando ? "PATCH" : "POST", body });
@@ -83,6 +100,39 @@ export default function PlanModal({ plan, onClose, onSaved }) {
         <Field label="Precio mensual ($)" error={errors.precio} required>
           {(p) => <Input {...p} inputMode="decimal" className="num" value={values.precio} onChange={set("precio")} placeholder="1500" />}
         </Field>
+        <Field label="Duración" error={errors.duracionMeses} hint={vence ? "Cuenta desde el mes de alta del usuario." : "Lo paga mientras tenga este plan."}>
+          {(p) => (
+            <Select {...p} value={values.duracionMeses} onChange={set("duracionMeses")}>
+              <option value="">{formatDuracion(null)}</option>
+              {DURACIONES_PLAN.map((d) => (
+                <option key={d.meses} value={d.meses}>
+                  {d.label}
+                </option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        {vence && (
+          <Field label="Al terminar, pasa a" error={errors.planSiguienteId} required hint={siguientes.length ? undefined : "Primero creá un plan sin vencimiento (ej.: Normal)."}>
+            {(p) => (
+              <Select {...p} value={values.planSiguienteId} onChange={set("planSiguienteId")}>
+                <option value="">Elegí un plan…</option>
+                {siguientes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre} ({formatMonto(s.precio)})
+                  </option>
+                ))}
+              </Select>
+            )}
+          </Field>
+        )}
+        {vence && precio > 0 && siguiente && (
+          <p className="rounded-lg bg-accent-soft px-3 py-2.5 text-sm text-accent-strong sm:col-span-2" role="status">
+            Paga <strong className="num">{formatMonto(precio)}</strong> durante {formatDuracion(Number(values.duracionMeses))} y después pasa a{" "}
+            <strong>{siguiente.nombre}</strong> (<span className="num">{formatMonto(siguiente.precio)}</span>).
+            {editando && " Si cambiás la duración, aplica a las próximas inscripciones."}
+          </p>
+        )}
         <Field label="Descripción" error={errors.descripcion} hint="Opcional: qué incluye." className="sm:col-span-2">
           {(p) => <Textarea {...p} rows={2} className="min-h-16" value={values.descripcion} onChange={set("descripcion")} placeholder="Ej.: acceso libre + clases dirigidas" maxLength={200} />}
         </Field>

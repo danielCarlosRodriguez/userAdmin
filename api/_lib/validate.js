@@ -119,6 +119,10 @@ export function validateMember(body, { partial = false } = {}) {
 
 export const COLORES_PLAN = ["indigo", "violeta", "azul", "turquesa", "dorado", "gris"];
 
+// Duración del plan en meses: de 1 a 11 meses, 1 año o 2 años. Sin duración (null) = no vence.
+// Un plan con duración es una promo: al terminar, el usuario pasa a `planSiguienteId`.
+export const DURACIONES_PLAN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 24];
+
 /** Valida un plan. partial=true (PATCH): solo los campos presentes. */
 export function validatePlan(body, { partial = false } = {}) {
   const errors = {};
@@ -129,6 +133,25 @@ export function validatePlan(body, { partial = false } = {}) {
   if (need("nombre")) out.nombre = text(body.nombre, { max: 40, required: true, label: "Nombre" }, errors, "nombre");
   if (need("precio")) out.precio = money(body.precio, { required: true, min: 0.01, label: "Precio" }, errors, "precio");
   if (has("descripcion")) out.descripcion = text(body.descripcion, { max: 200, label: "Descripción" }, errors, "descripcion");
+  // Duración y plan siguiente van juntos: o el plan no vence, o vence y dice a qué plan pasa.
+  if (need("duracionMeses") || has("planSiguienteId")) {
+    if (isEmpty(body.duracionMeses)) {
+      out.duracionMeses = null;
+      out.planSiguienteId = null;
+    } else {
+      const meses = Number(body.duracionMeses);
+      if (!DURACIONES_PLAN.includes(meses)) errors.duracionMeses = "Elegí una duración válida";
+      else out.duracionMeses = meses;
+      if (isEmpty(body.planSiguienteId)) errors.planSiguienteId = "Elegí a qué plan pasa al terminar";
+      else {
+        try {
+          out.planSiguienteId = parseObjectId(body.planSiguienteId);
+        } catch {
+          errors.planSiguienteId = "Plan inválido";
+        }
+      }
+    }
+  }
   if (need("color")) {
     const color = isEmpty(body.color) ? "indigo" : body.color;
     if (!COLORES_PLAN.includes(color)) errors.color = "Color inválido";

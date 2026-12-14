@@ -10,8 +10,9 @@ import EstadoBadge from "../../components/ui/EstadoBadge.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { LoadingBlock } from "../../components/ui/Spinner.jsx";
 import { Select } from "../../components/ui/Field.jsx";
+import { promoEnCurso } from "../../lib/cuotas.js";
 import { useApi } from "../../lib/useApi.js";
-import { formatDocumento, formatMonto } from "../../lib/format.js";
+import { formatDocumento, formatMonto, formatPeriodo } from "../../lib/format.js";
 import PlanChip from "../../components/planes/PlanChip.jsx";
 
 const LIMIT = 20;
@@ -85,6 +86,9 @@ export default function Usuarios() {
         <span className="flex flex-col items-end md:items-start">
           <PlanChip plan={u.plan} plain />
           <span className="num text-xs text-muted">{formatMonto(u.cuotaMensual)} / mes</span>
+          {promoEnCurso(u) && (
+            <span className="text-xs text-accent-text">Promo hasta {formatPeriodo(promoEnCurso(u).hasta).toLowerCase()}</span>
+          )}
         </span>
       ),
     },

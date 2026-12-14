@@ -1,9 +1,10 @@
 import { getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, parseObjectId, readJson, searchParams } from "../_lib/http.js";
 import { validateMember } from "../_lib/validate.js";
-import { currentPeriodo, isPeriodo } from "../_lib/periodo.js";
+import { currentPeriodo, isPeriodo, periodoOf } from "../_lib/periodo.js";
 import { estadoCuota, pagosPorMiembro, toMember } from "../_lib/cuotas.js";
 import { mapaPlanes, planAsignable } from "../_lib/planes.js";
+import { aplicarVencimientos, nuevaPromo } from "../_lib/promos.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FILTROS_CUOTA = ["al_dia", "pendiente", "moroso"];
@@ -34,6 +35,7 @@ export const GET = handler(async (request) => {
   }
 
   const { members, payments, plans } = await getCollections();
+  await aplicarVencimientos({ members, plans });
   const planes = await mapaPlanes(plans);
   const sort = { apellido: 1, nombre: 1 };
 
@@ -45,7 +47,7 @@ export const GET = handler(async (request) => {
     const all = await members.find(filter).sort(sort).toArray();
     const pagos = await pagosPorMiembro(payments, all.map((m) => m._id), periodo);
     const filtered = all
-      .map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo) }))
+      .map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo, { planes }) }))
       .filter((x) => x.cuota.estado === cuota);
     total = filtered.length;
     docs = filtered.slice((page - 1) * limit, page * limit);
@@ -55,7 +57,7 @@ export const GET = handler(async (request) => {
       members.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).toArray(),
     ]);
     const pagos = await pagosPorMiembro(payments, docs.map((m) => m._id), periodo);
-    docs = docs.map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo) }));
+    docs = docs.map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo, { planes }) }));
   }
 
   return json({
@@ -73,6 +75,8 @@ export const POST = handler(async (request) => {
   const { members, plans } = await getCollections();
   const plan = await planAsignable(plans, data.planId);
   data.cuotaMensual = plan.precio; // la cuota la fija el plan
+  // Si el plan es una promo, arranca el mes de alta (ej. 6 meses a $600 y después pasa a Normal).
+  const promo = nuevaPromo(plan, periodoOf(data.fechaAlta));
   const now = new Date();
   const doc = {
     email: null,
@@ -80,6 +84,7 @@ export const POST = handler(async (request) => {
     fechaNacimiento: null,
     notas: null,
     ...data,
+    promos: promo ? [promo] : [],
     estado: "activo",
     createdAt: now,
     updatedAt: now,

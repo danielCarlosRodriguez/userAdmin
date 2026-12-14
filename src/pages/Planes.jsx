@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Archive, ArchiveRestore, Layers, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { Archive, ArchiveRestore, CalendarClock, Layers, Pencil, Plus, Trash2, Users } from "lucide-react";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import EmptyState from "../components/ui/EmptyState.jsx";
@@ -13,11 +13,12 @@ import PlanModal from "../components/planes/PlanModal.jsx";
 import { api } from "../lib/api.js";
 import { cn } from "../lib/cn.js";
 import { formatMonto } from "../lib/format.js";
-import { dotPlan } from "../lib/planes.js";
+import { dotPlan, esPromo, formatDuracion } from "../lib/planes.js";
 import { useApi } from "../lib/useApi.js";
 
-function PlanCard({ plan, onEditar, onArchivar, onEliminar }) {
+function PlanCard({ plan, planes, onEditar, onArchivar, onEliminar }) {
   const archivado = !plan.activo;
+  const siguiente = esPromo(plan) ? planes.find((p) => p.id === plan.planSiguienteId) : null;
   return (
     <Card className={cn("flex flex-col gap-4 p-4 sm:p-5", archivado && "bg-hover/40")}>
       <div className="flex items-start justify-between gap-3">
@@ -31,6 +32,18 @@ function PlanCard({ plan, onEditar, onArchivar, onEliminar }) {
       <p>
         <span className="num text-[1.75rem] font-semibold leading-none">{formatMonto(plan.precio)}</span>
         <span className="text-muted"> / mes</span>
+      </p>
+
+      <p className="flex items-center gap-1.5 text-sm text-muted">
+        <CalendarClock className="size-4" aria-hidden="true" />
+        {siguiente ? (
+          <span>
+            <span className="font-medium text-ink">{formatDuracion(plan.duracionMeses)}</span>, después pasa a{" "}
+            <span className="font-medium text-ink">{siguiente.nombre}</span> (<span className="num">{formatMonto(siguiente.precio)}</span>)
+          </span>
+        ) : (
+          formatDuracion(null)
+        )}
       </p>
 
       {plan.descripcion && <p className="text-sm text-muted">{plan.descripcion}</p>}
@@ -101,7 +114,7 @@ export default function Planes() {
 
   const activos = lista.data?.filter((p) => p.activo) ?? [];
   const archivados = lista.data?.filter((p) => !p.activo) ?? [];
-  const cardProps = { onEditar: setEditar, onArchivar: archivar, onEliminar: setEliminar };
+  const cardProps = { planes: lista.data ?? [], onEditar: setEditar, onArchivar: archivar, onEliminar: setEliminar };
 
   return (
     <>
@@ -138,7 +151,7 @@ export default function Planes() {
         </>
       )}
 
-      {editar !== undefined && <PlanModal key={editar?.id ?? "nuevo"} plan={editar} onClose={() => setEditar(undefined)} onSaved={reload} />}
+      {editar !== undefined && <PlanModal key={editar?.id ?? "nuevo"} plan={editar} planes={lista.data ?? []} onClose={() => setEditar(undefined)} onSaved={reload} />}
 
       {eliminar && (
         <Modal

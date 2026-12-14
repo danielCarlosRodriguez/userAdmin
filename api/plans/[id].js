@@ -1,7 +1,7 @@
 import { getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, lastPathSegment, parseObjectId, readJson } from "../_lib/http.js";
 import { validatePlan } from "../_lib/validate.js";
-import { toPlan } from "../_lib/planes.js";
+import { esPromo, toPlan, validarPromo } from "../_lib/planes.js";
 
 /**
  * PATCH /api/plans/:id — editar, archivar ({ activo: false }) o reactivar.
@@ -13,6 +13,7 @@ export const PATCH = handler(
     const _id = parseObjectId(lastPathSegment(request));
     const data = validatePlan(await readJson(request), { partial: true });
     const { plans, members } = await getCollections();
+    await validarPromo(plans, data, _id);
 
     let updated;
     try {
@@ -30,6 +31,12 @@ export const PATCH = handler(
         { $set: { cuotaMensual: data.precio, updatedAt: new Date() } },
       );
       usuariosActualizados = r.modifiedCount;
+      // Quienes están en la promo de este plan también pasan a pagar el precio nuevo (lo que queda de la promo).
+      await members.updateMany(
+        { promos: { $elemMatch: { planId: _id, aplicada: false } } },
+        { $set: { "promos.$[p].precio": data.precio } },
+        { arrayFilters: [{ "p.planId": _id, "p.aplicada": false }] },
+      );
     }
     const usuarios = await members.countDocuments({ planId: _id, estado: "activo" });
     return json({ ...toPlan(updated, usuarios), usuariosActualizados });
@@ -45,6 +52,14 @@ export const DELETE = handler(
     const enUso = await members.countDocuments({ planId: _id });
     if (enUso) {
       throw new HttpError(409, `No se puede eliminar: ${enUso} ${enUso === 1 ? "usuario tiene" : "usuarios tienen"} este plan. Cambiales el plan o archivalo.`);
+    }
+    const promos = (await plans.find({ planSiguienteId: _id }, { projection: { nombre: 1, duracionMeses: 1, planSiguienteId: 1 } }).toArray()).filter(esPromo);
+    if (promos.length) {
+      throw new HttpError(409, `No se puede eliminar: ${promos.map((p) => `"${p.nombre}"`).join(", ")} pasa a este plan al terminar. Cambiá eso primero o archivalo.`);
+    }
+    const esperando = await members.countDocuments({ promos: { $elemMatch: { planSiguienteId: _id, aplicada: false } } });
+    if (esperando) {
+      throw new HttpError(409, `No se puede eliminar: ${esperando} ${esperando === 1 ? "usuario pasa" : "usuarios pasan"} a este plan cuando termine su promo. Archivalo.`);
     }
     const { deletedCount } = await plans.deleteOne({ _id });
     if (!deletedCount) throw new HttpError(404, "Plan no encontrado");
