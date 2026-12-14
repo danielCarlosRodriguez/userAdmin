@@ -68,7 +68,7 @@ Es gratis. Una sola vez, en [Google Cloud Console](https://console.cloud.google.
 | PATCH | `/api/members/:id` | Edición parcial. Para dar de baja se envía `{ "estado": "inactivo" }` |
 | GET | `/api/payments?periodo=YYYY-MM` o `?memberId=` | Pagos |
 | POST | `/api/payments` | Registrar pago: `{ memberId, periodo, monto?, fechaPago?, medio, nota? }` |
-| DELETE | `/api/payments/:id` | Deshacer pago |
+| DELETE | `/api/payments?id=...` | Deshacer pago |
 | GET | `/api/summary?periodo=YYYY-MM` | KPIs del mes y estado de cada usuario activo |
 | GET | `/api/plans` | Planes con la cantidad de usuarios activos de cada uno |
 | POST | `/api/plans` | Crear plan: `{ nombre, precio, descripcion?, color? }` |

@@ -58,3 +58,12 @@ export const POST = handler(async (request, { staff }) => {
   const { insertedId } = await payments.insertOne(doc);
   return json(toPayment({ _id: insertedId, ...doc }), 201);
 });
+
+/** DELETE /api/payments?id=... — deshace un pago registrado por error */
+export const DELETE = handler(async (request) => {
+  const _id = parseObjectId(searchParams(request).get("id"));
+  const { payments } = await getCollections();
+  const { deletedCount } = await payments.deleteOne({ _id });
+  if (!deletedCount) throw new HttpError(404, "Pago no encontrado");
+  return json({ ok: true });
+});

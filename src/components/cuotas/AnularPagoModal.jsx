@@ -14,7 +14,7 @@ export default function AnularPagoModal({ pago, nombre, onClose, onSaved }) {
   async function anular() {
     setSaving(true);
     try {
-      await api(`/payments/${pago.id}`, { method: "DELETE" });
+      await api(`/payments?id=${encodeURIComponent(pago.id)}`, { method: "DELETE" });
       toast.success(`Pago de ${formatPeriodo(pago.periodo).toLowerCase()} anulado`);
       onSaved?.();
       onClose();
