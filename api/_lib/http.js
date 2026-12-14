@@ -1,5 +1,5 @@
 import { ObjectId } from "mongodb";
-import { isAuthenticated } from "./auth.js";
+import { sessionStaff } from "./auth.js";
 
 export class HttpError extends Error {
   constructor(status, message, details) {
@@ -30,18 +30,26 @@ function duplicateMessage(err) {
   const keys = Object.keys(err.keyPattern || {});
   if (keys.includes("documento")) return "Ya existe un usuario con ese documento";
   if (keys.includes("periodo")) return "Este mes ya está registrado para este usuario";
+  if (keys.includes("emailKey")) return "Esa persona ya está en el equipo";
   return "Registro duplicado";
 }
 
 /**
  * Envuelve un handler: exige sesión (salvo { public: true }) y traduce errores a JSON.
  * Protegido por defecto, para que ningún endpoint nuevo quede abierto por olvido.
+ * `roles` (ej. ["admin"]) limita quién puede usarlo: el resto recibe 403.
+ * El handler recibe (request, { staff }): staff es el integrante del equipo logueado (null si es público).
  */
-export function handler(fn, { public: isPublic = false } = {}) {
+export function handler(fn, { public: isPublic = false, roles } = {}) {
   return async (request) => {
     try {
-      if (!isPublic && !isAuthenticated(request)) throw new HttpError(401, "Sesión requerida");
-      return await fn(request);
+      let staff = null;
+      if (!isPublic) {
+        staff = await sessionStaff(request);
+        if (!staff) throw new HttpError(401, "Sesión requerida");
+        if (roles && !roles.includes(staff.rol)) throw new HttpError(403, "No tenés permiso para hacer esto");
+      }
+      return await fn(request, { staff });
     } catch (err) {
       if (err instanceof HttpError) {
         return json({ error: err.message, ...(err.details && { details: err.details }) }, err.status);

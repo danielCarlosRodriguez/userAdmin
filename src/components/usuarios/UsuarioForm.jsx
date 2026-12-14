@@ -1,10 +1,12 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Save } from "lucide-react";
+import { useAuth } from "../../auth/AuthContext.jsx";
 import Button from "../ui/Button.jsx";
 import Card from "../ui/Card.jsx";
 import Field, { Input, Select, Textarea } from "../ui/Field.jsx";
 import { formatMonto, hoy } from "../../lib/format.js";
+import { esAdmin } from "../../lib/roles.js";
 import { useApi } from "../../lib/useApi.js";
 import { validarUsuario } from "../../lib/validarUsuario.js";
 
@@ -32,6 +34,7 @@ export default function UsuarioForm({ initial, onSubmit, onCancel, submitLabel =
   const [general, setGeneral] = useState("");
   const [saving, setSaving] = useState(false);
   const formRef = useRef(null);
+  const { user } = useAuth();
 
   // Planes: se ofrecen los activos, más el actual del usuario si está archivado (para poder conservarlo).
   const { data: planesData } = useApi("/plans");
@@ -39,7 +42,11 @@ export default function UsuarioForm({ initial, onSubmit, onCancel, submitLabel =
   const planesElegibles = planes?.filter((p) => p.activo || p.id === initial.planId) ?? [];
   const elegido = planes?.find((p) => p.id === values.planId);
   const planHint = planes && planesElegibles.length === 0 ? (
-    <>Todavía no hay planes. <Link to="/planes" className="font-semibold text-accent-text underline">Creá uno en Planes</Link>.</>
+    esAdmin(user) ? (
+      <>Todavía no hay planes. <Link to="/planes" className="font-semibold text-accent-text underline">Creá uno en Planes</Link>.</>
+    ) : (
+      "Todavía no hay planes. Pedile a un administrador que cree uno."
+    )
   ) : elegido ? (
     <>Cuota mensual: <strong className="num text-ink">{formatMonto(elegido.precio)}</strong></>
   ) : (

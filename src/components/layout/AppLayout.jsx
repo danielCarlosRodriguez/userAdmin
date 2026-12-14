@@ -1,21 +1,26 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { LayoutDashboard, Users, Wallet, Layers, UserPlus, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Wallet, Layers, ShieldCheck, UserPlus, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { cn } from "../../lib/cn.js";
+import { rolLabel } from "../../lib/roles.js";
+import Avatar from "../ui/Avatar.jsx";
 import Logo from "./Logo.jsx";
 
 const NAV = [
   { to: "/", label: "Resumen", icon: LayoutDashboard, end: true },
   { to: "/usuarios", label: "Usuarios", icon: Users, end: true },
   { to: "/cuotas", label: "Cuotas", icon: Wallet },
-  { to: "/planes", label: "Planes", icon: Layers },
+  { to: "/planes", label: "Planes", icon: Layers, roles: ["admin"] },
+  { to: "/equipo", label: "Equipo", icon: ShieldCheck, roles: ["admin"] },
 ];
 
 function NavItems({ onNavigate }) {
+  const { user } = useAuth();
+  const items = NAV.filter((i) => !i.roles || i.roles.includes(user?.rol));
   return (
     <nav aria-label="Principal" className="flex flex-col gap-1">
-      {NAV.map(({ to, label, icon: Icon, end }) => (
+      {items.map(({ to, label, icon: Icon, end }) => (
         <NavLink
           key={to}
           to={to}
@@ -37,7 +42,7 @@ function NavItems({ onNavigate }) {
 }
 
 function SidebarContent({ onNavigate }) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Logo />
@@ -50,10 +55,19 @@ function SidebarContent({ onNavigate }) {
         Nueva inscripción
       </NavLink>
       <NavItems onNavigate={onNavigate} />
+      {user && (
+        <div className="mt-auto flex items-center gap-3 border-t border-line px-1 pt-4">
+          <Avatar nombre={user.nombre || user.email} foto={user.foto} />
+          <div className="min-w-0 text-sm">
+            <p className="truncate font-semibold">{user.nombre || user.email}</p>
+            <p className="truncate text-muted">{rolLabel(user.rol)}</p>
+          </div>
+        </div>
+      )}
       <button
         type="button"
         onClick={logout}
-        className="mt-auto flex min-h-11 items-center gap-3 rounded-lg px-3 text-muted transition-colors hover:bg-hover hover:text-ink lg:min-h-10"
+        className="-mt-4 flex min-h-11 items-center gap-3 rounded-lg px-3 text-muted transition-colors hover:bg-hover hover:text-ink lg:min-h-10"
       >
         <LogOut className="size-[1.125rem]" aria-hidden="true" />
         Cerrar sesión

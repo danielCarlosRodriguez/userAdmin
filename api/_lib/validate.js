@@ -1,5 +1,6 @@
 import { HttpError, parseObjectId } from "./http.js";
 import { isFecha, isPeriodo, today } from "./periodo.js";
+import { ROLES } from "./staff.js";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TELEFONO_RE = /^[\d\s+()-]{6,30}$/;
@@ -141,6 +142,35 @@ export function validatePlan(body, { partial = false } = {}) {
   if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
   if (partial && !Object.keys(out).length) throw new HttpError(400, "No hay campos para actualizar");
   if (out.nombre) out.nombreKey = out.nombre.toLocaleLowerCase("es"); // para que "VIP" y "vip" no se repitan
+  return out;
+}
+
+/**
+ * Valida un integrante del equipo (staff). El email no se cambia después de creado:
+ * para otra cuenta de Google se agrega otra persona.
+ */
+export function validateStaff(body, { partial = false } = {}) {
+  const errors = {};
+  const out = {};
+  const has = (k) => Object.hasOwn(body, k);
+
+  if (!partial) {
+    const email = text(body.email, { max: 120, required: true, label: "Email" }, errors, "email");
+    if (email !== null && !EMAIL_RE.test(email)) errors.email = "Email inválido";
+    out.email = email?.toLowerCase() ?? null;
+  }
+  if (has("nombre")) out.nombre = text(body.nombre, { max: 80, label: "Nombre" }, errors, "nombre");
+  if (!partial || has("rol")) {
+    if (!ROLES.includes(body.rol)) errors.rol = "Elegí un rol";
+    else out.rol = body.rol;
+  }
+  if (partial && has("activo")) {
+    if (typeof body.activo !== "boolean") errors.activo = "Valor inválido";
+    else out.activo = body.activo;
+  }
+
+  if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
+  if (partial && !Object.keys(out).length) throw new HttpError(400, "No hay campos para actualizar");
   return out;
 }
 

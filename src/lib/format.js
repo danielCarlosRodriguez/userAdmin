@@ -56,3 +56,19 @@ export function parseMonto(texto) {
 export function iniciales(nombre = "", apellido = "") {
   return `${nombre.trim()[0] ?? ""}${apellido.trim()[0] ?? ""}`.toUpperCase();
 }
+
+const fechaHoraFmt = new Intl.DateTimeFormat("es-UY", {
+  timeZone: TZ,
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** Fecha y hora de un instante (ISO con hora, ej. "2026-12-14T13:05:00.000Z") → "14/12/2026, 10:05" */
+export function formatFechaHora(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : fechaHoraFmt.format(d);
+}

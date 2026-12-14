@@ -9,6 +9,9 @@ import Resumen from "./pages/Resumen.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
 import Cuotas from "./pages/Cuotas.jsx";
 import Planes from "./pages/Planes.jsx";
+import Equipo from "./pages/Equipo.jsx";
+import SinPermiso from "./pages/SinPermiso.jsx";
+import { esAdmin } from "./lib/roles.js";
 import Usuarios from "./pages/usuarios/Usuarios.jsx";
 import UsuarioNuevo from "./pages/usuarios/UsuarioNuevo.jsx";
 import UsuarioDetalle from "./pages/usuarios/UsuarioDetalle.jsx";
@@ -26,6 +29,12 @@ function RequireAuth() {
   return <Outlet />;
 }
 
+/** Rutas solo para administradores (Planes, Equipo). La API también lo controla: esto es para no mostrar pantallas que darían 403. */
+function SoloAdmin() {
+  const { user } = useAuth();
+  return esAdmin(user) ? <Outlet /> : <SinPermiso />;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -41,7 +50,10 @@ export default function App() {
                 <Route path="usuarios/:id" element={<UsuarioDetalle />} />
                 <Route path="usuarios/:id/editar" element={<UsuarioEditar />} />
                 <Route path="cuotas" element={<Cuotas />} />
-                <Route path="planes" element={<Planes />} />
+                <Route element={<SoloAdmin />}>
+                  <Route path="planes" element={<Planes />} />
+                  <Route path="equipo" element={<Equipo />} />
+                </Route>
                 {Estilo && (
                   <Route
                     path="estilo"

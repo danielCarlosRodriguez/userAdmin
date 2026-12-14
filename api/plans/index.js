@@ -16,17 +16,20 @@ export const GET = handler(async () => {
   return json({ items: docs.map((p) => toPlan(p, usuarios.get(p._id.toString()) ?? 0)) });
 });
 
-/** POST /api/plans */
-export const POST = handler(async (request) => {
-  const data = validatePlan(await readJson(request));
-  const now = new Date();
-  const doc = { descripcion: null, ...data, activo: true, createdAt: now, updatedAt: now };
-  const { plans } = await getCollections();
-  try {
-    const { insertedId } = await plans.insertOne(doc);
-    return json(toPlan({ _id: insertedId, ...doc }, 0), 201);
-  } catch (err) {
-    if (err?.code === 11000) throw nombreRepetido();
-    throw err;
-  }
-});
+/** POST /api/plans — solo administradores */
+export const POST = handler(
+  async (request) => {
+    const data = validatePlan(await readJson(request));
+    const now = new Date();
+    const doc = { descripcion: null, ...data, activo: true, createdAt: now, updatedAt: now };
+    const { plans } = await getCollections();
+    try {
+      const { insertedId } = await plans.insertOne(doc);
+      return json(toPlan({ _id: insertedId, ...doc }, 0), 201);
+    } catch (err) {
+      if (err?.code === 11000) throw nombreRepetido();
+      throw err;
+    }
+  },
+  { roles: ["admin"] },
+);

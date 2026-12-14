@@ -26,7 +26,7 @@ export const GET = handler(async (request) => {
 });
 
 /** POST /api/payments — registra el pago de un mes */
-export const POST = handler(async (request) => {
+export const POST = handler(async (request, { staff }) => {
   const data = validatePayment(await readJson(request));
   const { members, payments } = await getCollections();
 
@@ -43,6 +43,7 @@ export const POST = handler(async (request) => {
   const doc = {
     ...data,
     monto: data.monto ?? member.cuotaMensual,
+    registradoPor: { id: staff._id, nombre: staff.nombre, email: staff.email },
     createdAt: new Date(),
   };
   // El índice único (memberId, periodo) frena duplicados aun con requests simultáneos → 409.

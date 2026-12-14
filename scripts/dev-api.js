@@ -86,6 +86,6 @@ server.on("error", (err) => {
 
 server.listen(PORT, () => {
   console.log(`API local en http://localhost:${PORT}`);
-  const faltan = ["MONGODB_URI", "ADMIN_PASSWORD", "SESSION_SECRET"].filter((k) => !process.env[k]);
+  const faltan = ["MONGODB_URI", "SESSION_SECRET", "GOOGLE_CLIENT_ID", "ADMIN_EMAIL"].filter((k) => !process.env[k]);
   if (faltan.length) console.warn(`⚠️  Faltan en .env: ${faltan.join(", ")}`);
 });

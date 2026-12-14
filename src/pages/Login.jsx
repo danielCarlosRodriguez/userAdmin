@@ -1,36 +1,31 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
-import { Eye, EyeOff, LogIn } from "lucide-react";
 import { useAuth } from "../auth/AuthContext.jsx";
+import GoogleButton from "../auth/GoogleButton.jsx";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
-import Field, { Input } from "../components/ui/Field.jsx";
+import Spinner from "../components/ui/Spinner.jsx";
 
 export default function Login() {
-  const { status, login } = useAuth();
+  const { status, googleClientId, sinConexion, loginGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [password, setPassword] = useState("");
-  const [visible, setVisible] = useState(false);
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [entrando, setEntrando] = useState(false);
 
   const destino = location.state?.from || "/";
   if (status === "in") return <Navigate to={destino} replace />;
 
-  async function onSubmit(e) {
-    e.preventDefault();
-    if (!password) return setError("Ingresá la contraseña");
-    setLoading(true);
+  async function onCredential(credential) {
+    setEntrando(true);
     setError("");
     try {
-      await login(password);
+      await loginGoogle(credential);
       navigate(destino, { replace: true });
     } catch (err) {
       setError(err.message);
-      setPassword("");
     } finally {
-      setLoading(false);
+      setEntrando(false);
     }
   }
 
@@ -47,37 +42,37 @@ export default function Login() {
           </div>
         </div>
 
-        <Card className="p-5 sm:p-6">
-          <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
-            <Field label="Contraseña del equipo" error={error}>
-              {(p) => (
-                <div className="relative">
-                  <Input
-                    {...p}
-                    type={visible ? "text" : "password"}
-                    name="password"
-                    autoComplete="current-password"
-                    autoFocus
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pr-12"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setVisible((v) => !v)}
-                    className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-lg text-muted hover:text-ink"
-                    aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    aria-pressed={visible}
-                  >
-                    {visible ? <EyeOff className="size-5" aria-hidden="true" /> : <Eye className="size-5" aria-hidden="true" />}
-                  </button>
-                </div>
-              )}
-            </Field>
-            <Button type="submit" icon={LogIn} loading={loading} className="w-full">
-              Entrar
-            </Button>
-          </form>
+        <Card className="flex flex-col gap-4 p-5 sm:p-6">
+          <p className="text-center text-sm text-muted">Entrá con la cuenta de Google que te agregaron al equipo.</p>
+
+          {status === "loading" ? (
+            <p className="flex items-center justify-center gap-2 py-2.5 text-sm text-muted" role="status">
+              <Spinner className="size-4" /> Verificando sesión…
+            </p>
+          ) : sinConexion ? (
+            <div role="alert" className="flex flex-col gap-3 rounded-lg bg-bad-bg px-3 py-2.5 text-sm font-medium text-bad">
+              No se pudo conectar con el servidor. Revisá tu conexión.
+              <Button variant="secondary" size="sm" onClick={() => window.location.reload()}>
+                Reintentar
+              </Button>
+            </div>
+          ) : !googleClientId ? (
+            <p role="alert" className="rounded-lg bg-bad-bg px-3 py-2 text-sm font-medium text-bad">
+              El inicio de sesión con Google no está configurado (falta GOOGLE_CLIENT_ID en el servidor).
+            </p>
+          ) : entrando ? (
+            <p className="flex items-center justify-center gap-2 py-2.5 text-sm text-muted" role="status">
+              <Spinner className="size-4" /> Entrando…
+            </p>
+          ) : (
+            <GoogleButton clientId={googleClientId} onCredential={onCredential} onError={setError} />
+          )}
+
+          {error && (
+            <p role="alert" className="rounded-lg bg-bad-bg px-3 py-2 text-sm font-medium text-bad">
+              {error}
+            </p>
+          )}
         </Card>
         <p className="text-center text-xs text-muted">La sesión dura 12 horas en este dispositivo.</p>
       </div>

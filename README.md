@@ -6,7 +6,12 @@ Frontend: React 19, Vite y Tailwind v4. API: Vercel Functions (`/api`). Base de 
 ## Puesta en marcha local
 
 1. `npm install`
-2. Copiar `.env.example` a `.env` y completar `MONGODB_URI`, `ADMIN_PASSWORD` y `SESSION_SECRET`. En `MONGODB_URI`, el nombre de la base va en el path (`...mongodb.net/userAdmin?...`).
+2. Crear un archivo `.env` con estas variables (en Vercel, las mismas en Settings → Environment Variables). Nunca usar el prefijo `VITE_`: quedarían expuestas en el navegador.
+   - `MONGODB_URI`: connection string de MongoDB Atlas. El nombre de la base va en el path (`...mongodb.net/userAdmin?...`).
+   - `SESSION_SECRET`: clave para firmar la cookie de sesión, de al menos 32 caracteres. Se genera con `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+   - `GOOGLE_CLIENT_ID`: ver [Login con Google](#login-con-google).
+   - `ADMIN_EMAIL`: tu cuenta de Google (el dueño).
+   - Opcionales: `APP_TIMEZONE` (por defecto `America/Montevideo`) y `DIA_LIMITE_PAGO` (por defecto `10`).
 3. `npm run dev` levanta todo junto y se entra por http://localhost:5173:
    - el front (Vite), que redirige `/api` a la API local;
    - la API local en http://localhost:3001, que se reinicia sola si cambia algo en `api/` y se apaga con Ctrl+C.
@@ -26,13 +31,32 @@ Todos los endpoints exigen sesión, salvo los de `/api/auth/*`. Sin sesión resp
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| POST | `/api/auth/login` | `{ password }`. Si es correcta, deja una cookie `ua_session` (httpOnly, Secure, SameSite=Strict) que dura 12 h |
+| POST | `/api/auth/google` | `{ credential }` (el ID token del botón de Google). Si la cuenta está en el equipo, deja una cookie `ua_session` (httpOnly, Secure, SameSite=Strict) que dura 12 h. Si no, **403** |
 | POST | `/api/auth/logout` | Borra la cookie |
-| GET | `/api/auth/me` | `{ authenticated }` |
+| GET | `/api/auth/me` | `{ authenticated, user, googleClientId }` |
 
-- Tras 5 intentos fallidos en 15 minutos desde la misma IP, el login responde **429**. Los intentos se guardan en `login_attempts` y Mongo los borra solos (índice TTL).
-- Si cambiás `ADMIN_PASSWORD`, todas las sesiones abiertas dejan de valer.
-- Si falta `ADMIN_PASSWORD` o `SESSION_SECRET`, la API responde 500: queda cerrada, nunca abierta.
+- Se entra solo con Google. La API verifica la firma del token con las claves públicas de Google ([api/_lib/google.js](api/_lib/google.js)); el front no decide quién entra.
+- Solo entran las personas del **equipo** (colección `staff`), y el dueño (`ADMIN_EMAIL`), que siempre entra como administrador, no se puede bloquear y no aparece en la lista de Equipo para el resto (solo lo ve él mismo).
+- En cada request se lee el integrante de la base: si un administrador le cambia el rol o le quita el acceso, rige al instante.
+- Si falta `SESSION_SECRET`, la API responde 500: queda cerrada, nunca abierta.
+
+### Roles
+
+| Rol | Puede |
+|---|---|
+| Administrador (`admin`) | Todo: usuarios, cuotas, planes y el equipo |
+| Operador (`operador`) | Inscribir y editar usuarios, registrar y anular pagos. Ve los planes al inscribir, pero no los crea ni edita |
+
+Un endpoint se limita con `handler(fn, { roles: ["admin"] })` (los demás reciben **403**). Nadie puede cambiarse su propio rol ni quitarse el acceso, y el dueño no se puede tocar: así siempre queda al menos un administrador.
+
+### Login con Google
+
+Es gratis. Una sola vez, en [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Crear un proyecto (o usar uno existente).
+2. **APIs y servicios → Pantalla de consentimiento de OAuth**: tipo *Externo*, nombre de la app y email de soporte. Solo se usan los datos básicos (email, nombre y foto), así que no requiere verificación de Google. Publicar la app ("En producción"); si queda en *Prueba*, solo entran los usuarios de prueba que agregues ahí.
+3. **Credenciales → Crear credenciales → ID de cliente de OAuth**, tipo *Aplicación web*. En **Orígenes autorizados de JavaScript** agregar `http://localhost`, `http://localhost:5173` y el dominio de producción (ej. `https://tu-app.vercel.app`). No hace falta URI de redireccionamiento ni el *client secret*.
+4. Copiar el **ID de cliente** en `GOOGLE_CLIENT_ID` (en `.env` y en Vercel).
 
 ## API
 
@@ -50,8 +74,14 @@ Todos los endpoints exigen sesión, salvo los de `/api/auth/*`. Sin sesión resp
 | POST | `/api/plans` | Crear plan: `{ nombre, precio, descripcion?, color? }` |
 | PATCH | `/api/plans/:id` | Editar. Si cambia el precio, se actualiza la cuota de sus usuarios. Archivar: `{ "activo": false }` |
 | DELETE | `/api/plans/:id` | Eliminar (solo si nadie lo tiene; si no, archivar) |
+| GET | `/api/staff` | Equipo: quiénes pueden entrar y con qué rol (solo admin) |
+| POST | `/api/staff` | Agregar: `{ email, nombre?, rol }` (solo admin) |
+| PATCH | `/api/staff/:id` | `{ nombre?, rol?, activo? }`. `{ "activo": false }` le quita el acceso y corta sus sesiones (solo admin) |
+| DELETE | `/api/staff/:id` | Quitar del equipo (solo admin) |
 
-Errores: `{ error, details? }` con 400 (request mal formado), 404, 409 (documento o mes duplicado) y 422 (validación, con `details` por campo).
+Los `POST`/`PATCH`/`DELETE` de `/api/plans` son solo para administradores. Cada pago guarda `registradoPor` (quién lo cargó).
+
+Errores: `{ error, details? }` con 400 (request mal formado), 403 (el rol no alcanza), 404, 409 (documento o mes duplicado) y 422 (validación, con `details` por campo).
 
 ### Planes
 
