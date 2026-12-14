@@ -70,7 +70,7 @@ export default function Usuarios() {
       mobile: "title",
       render: (u) => (
         <Link to={`/usuarios/${u.id}`} className="font-medium hover:text-accent-text" onClick={(e) => e.stopPropagation()}>
-          {u.apellido}, {u.nombre}
+          {u.nombre} {u.apellido}
         </Link>
       ),
     },

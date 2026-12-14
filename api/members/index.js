@@ -1,4 +1,4 @@
-import { getCollections } from "../_lib/db.js";
+import { ORDEN_ES, getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, parseObjectId, readJson, searchParams } from "../_lib/http.js";
 import { validateMember } from "../_lib/validate.js";
 import { currentPeriodo, isPeriodo, periodoOf } from "../_lib/periodo.js";
@@ -37,14 +37,14 @@ export const GET = handler(async (request) => {
   const { members, payments, plans } = await getCollections();
   await aplicarVencimientos({ members, plans });
   const planes = await mapaPlanes(plans);
-  const sort = { apellido: 1, nombre: 1 };
+  const sort = { nombre: 1, apellido: 1 }; // con ORDEN_ES: alfabético en español
 
   let docs;
   let total;
   if (cuota) {
     // El estado de cuota se calcula en memoria: se trae todo lo que matchea y se pagina después.
     // Suficiente para la escala de un equipo interno (miles de usuarios).
-    const all = await members.find(filter).sort(sort).toArray();
+    const all = await members.find(filter).sort(sort).collation(ORDEN_ES).toArray();
     const pagos = await pagosPorMiembro(payments, all.map((m) => m._id), periodo);
     const filtered = all
       .map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo, { planes }) }))
@@ -54,7 +54,7 @@ export const GET = handler(async (request) => {
   } else {
     [total, docs] = await Promise.all([
       members.countDocuments(filter),
-      members.find(filter).sort(sort).skip((page - 1) * limit).limit(limit).toArray(),
+      members.find(filter).sort(sort).collation(ORDEN_ES).skip((page - 1) * limit).limit(limit).toArray(),
     ]);
     const pagos = await pagosPorMiembro(payments, docs.map((m) => m._id), periodo);
     docs = docs.map((m) => ({ m, cuota: estadoCuota(m, pagos.get(m._id.toString()), periodo, { planes }) }));

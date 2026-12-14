@@ -58,7 +58,7 @@ export default function Resumen() {
   const deudaMorosos = items.filter((i) => i.estado === "moroso").reduce((s, i) => s + (i.deudaEstimada || 0), 0);
   const paraCobrar = items
     .filter((i) => i.estado === "moroso" || i.estado === "pendiente")
-    .sort((a, b) => b.mesesAdeudados - a.mesesAdeudados || a.apellido.localeCompare(b.apellido));
+    .sort((a, b) => b.mesesAdeudados - a.mesesAdeudados || `${a.nombre} ${a.apellido}`.localeCompare(`${b.nombre} ${b.apellido}`, "es"));
 
   // Pagos del mes con el nombre de cada usuario y desglose por medio (para cuadrar la caja).
   const nombres = new Map(items.map((i) => [i.id, `${i.nombre} ${i.apellido}`]));

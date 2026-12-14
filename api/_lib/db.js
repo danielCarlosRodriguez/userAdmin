@@ -7,6 +7,9 @@ import { MongoClient } from "mongodb";
 // Clara / escanerMan / WhatsApp).
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
+// Orden alfabético en español: acentos y mayúsculas no alteran el orden (Álvaro va con la A).
+export const ORDEN_ES = { locale: "es" };
+
 // Si la URI no trae nombre de base (".../?retryWrites..."), el driver usaría "test".
 const DB_POR_DEFECTO = "userAdmin";
 
@@ -39,7 +42,7 @@ function ensureIndexes(db) {
   if (!indexesReady) {
     indexesReady = Promise.all([
       db.collection("members").createIndex({ documento: 1 }, { unique: true }),
-      db.collection("members").createIndex({ apellido: 1, nombre: 1 }),
+      db.collection("members").createIndex({ nombre: 1, apellido: 1 }, { collation: ORDEN_ES }),
       db.collection("members").createIndex({ planId: 1 }),
       // Promos en curso que vencen (ver aplicarVencimientos en promos.js).
       db.collection("members").createIndex({ "promos.hasta": 1 }, { sparse: true }),

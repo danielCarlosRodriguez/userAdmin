@@ -1,4 +1,4 @@
-import { getCollections } from "./_lib/db.js";
+import { ORDEN_ES, getCollections } from "./_lib/db.js";
 import { handler, HttpError, json, searchParams } from "./_lib/http.js";
 import { addMonths, currentPeriodo, isPeriodo } from "./_lib/periodo.js";
 import { estadoCuota, pagosPorMiembro } from "./_lib/cuotas.js";
@@ -22,7 +22,8 @@ export const GET = handler(async (request) => {
     members
       .find({ estado: "activo", fechaAlta: { $lt: finDelMes } })
       .project({ nombre: 1, apellido: 1, documento: 1, telefono: 1, cuotaMensual: 1, promos: 1, fechaAlta: 1, estado: 1 })
-      .sort({ apellido: 1, nombre: 1 })
+      .sort({ nombre: 1, apellido: 1 })
+      .collation(ORDEN_ES)
       .toArray(),
     payments
       .aggregate([{ $match: { periodo } }, { $group: { _id: null, total: { $sum: "$monto" }, cantidad: { $sum: 1 } } }])

@@ -17,9 +17,9 @@ import { formatDocumento, formatFecha, formatMonto, periodoActual } from "../lib
 import { useApi } from "../lib/useApi.js";
 
 const TABS = [
+  { id: "todos", label: "Todos" },
   { id: "sin_pagar", label: "Sin pagar" },
   { id: "pagados", label: "Pagados" },
-  { id: "todos", label: "Todos" },
 ];
 
 const sinTildes = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -28,7 +28,7 @@ const sinTildes = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase(
 export default function Cuotas() {
   const [params, setParams] = useSearchParams();
   const periodo = /^\d{4}-\d{2}$/.test(params.get("periodo") ?? "") ? params.get("periodo") : periodoActual();
-  const tab = TABS.some((t) => t.id === params.get("ver")) ? params.get("ver") : "sin_pagar";
+  const tab = TABS.some((t) => t.id === params.get("ver")) ? params.get("ver") : "todos";
   const [buscar, setBuscar] = useState("");
   const [registrar, setRegistrar] = useState(null); // usuario a cobrar
   const [anular, setAnular] = useState(null); // { pago, nombre }
@@ -64,7 +64,7 @@ export default function Cuotas() {
       mobile: "title",
       render: (u) => (
         <Link to={`/usuarios/${u.id}`} className="font-medium hover:text-accent-text">
-          {u.apellido}, {u.nombre}
+          {u.nombre} {u.apellido}
         </Link>
       ),
     },
