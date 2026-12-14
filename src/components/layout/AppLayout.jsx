@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router";
-import { LayoutDashboard, Users, Wallet, Layers, ShieldCheck, UserPlus, LogOut, Menu, X } from "lucide-react";
+import { LayoutDashboard, Users, Wallet, Inbox, Layers, ShieldCheck, UserPlus, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { cn } from "../../lib/cn.js";
+import { useApi } from "../../lib/useApi.js";
 import { rolLabel } from "../../lib/roles.js";
 import Avatar from "../ui/Avatar.jsx";
 import Logo from "./Logo.jsx";
@@ -11,16 +12,21 @@ const NAV = [
   { to: "/", label: "Resumen", icon: LayoutDashboard, end: true },
   { to: "/usuarios", label: "Usuarios", icon: Users, end: true },
   { to: "/cuotas", label: "Cuotas", icon: Wallet },
+  { to: "/solicitudes", label: "Solicitudes", icon: Inbox, contador: "solicitudes" },
   { to: "/planes", label: "Planes", icon: Layers, roles: ["admin"] },
   { to: "/equipo", label: "Equipo", icon: ShieldCheck, roles: ["admin"] },
 ];
 
 function NavItems({ onNavigate }) {
   const { user } = useAuth();
+  const location = useLocation();
   const items = NAV.filter((i) => !i.roles || i.roles.includes(user?.rol));
+  // Solicitudes pendientes del formulario web: se vuelve a consultar al cambiar de pantalla.
+  const { data } = useApi(`/solicitudes?conteo=1&en=${encodeURIComponent(location.pathname)}`);
+  const contadores = { solicitudes: data?.pendientes ?? 0 };
   return (
     <nav aria-label="Principal" className="flex flex-col gap-1">
-      {items.map(({ to, label, icon: Icon, end }) => (
+      {items.map(({ to, label, icon: Icon, end, contador }) => (
         <NavLink
           key={to}
           to={to}
@@ -35,6 +41,11 @@ function NavItems({ onNavigate }) {
         >
           <Icon className="size-[1.125rem] shrink-0" aria-hidden="true" />
           {label}
+          {contador && contadores[contador] > 0 && (
+            <span className="num ml-auto rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-white" aria-label={`${contadores[contador]} pendientes`}>
+              {contadores[contador]}
+            </span>
+          )}
         </NavLink>
       ))}
     </nav>

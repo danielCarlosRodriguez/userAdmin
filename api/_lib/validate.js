@@ -197,6 +197,35 @@ export function validateStaff(body, { partial = false } = {}) {
   return out;
 }
 
+/**
+ * Valida una solicitud del formulario público (/inscripcion): mismos datos y reglas que el alta
+ * de un usuario, pero el teléfono es obligatorio (para poder contactarlo) y no trae fecha de alta
+ * (se define al aprobarla). `comentario` es opcional.
+ */
+export function validateSolicitud(body) {
+  const errors = {};
+  let datos = {};
+  try {
+    const { fechaAlta: _f, notas: _n, ...rest } = validateMember({
+      nombre: body.nombre,
+      apellido: body.apellido,
+      documento: body.documento,
+      email: body.email,
+      telefono: body.telefono,
+      fechaNacimiento: body.fechaNacimiento,
+      planId: body.planId,
+    });
+    datos = rest;
+  } catch (err) {
+    if (!(err instanceof HttpError) || !err.details) throw err;
+    Object.assign(errors, err.details); // se juntan con los de abajo: el cliente ve todos de una vez
+  }
+  if (isEmpty(body.telefono)) errors.telefono ??= "Dejanos un teléfono para poder contactarte";
+  const comentario = text(body.comentario, { max: 300, label: "Comentario" }, errors, "comentario");
+  if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
+  return { ...datos, comentario };
+}
+
 export function validatePayment(body) {
   const errors = {};
   const out = {};

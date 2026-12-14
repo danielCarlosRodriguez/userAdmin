@@ -10,6 +10,8 @@ import NoEncontrada from "./pages/NoEncontrada.jsx";
 import Cuotas from "./pages/Cuotas.jsx";
 import Planes from "./pages/Planes.jsx";
 import Equipo from "./pages/Equipo.jsx";
+import Inscripcion from "./pages/Inscripcion.jsx";
+import Solicitudes from "./pages/Solicitudes.jsx";
 import SinPermiso from "./pages/SinPermiso.jsx";
 import { esAdmin } from "./lib/roles.js";
 import Usuarios from "./pages/usuarios/Usuarios.jsx";
@@ -42,6 +44,8 @@ export default function App() {
         <ToastProvider>
           <Routes>
             <Route path="/login" element={<Login />} />
+            {/* Pública: el formulario que completa el propio cliente desde su celular */}
+            <Route path="/inscripcion" element={<Inscripcion />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>
                 <Route index element={<Resumen />} />
@@ -50,6 +54,7 @@ export default function App() {
                 <Route path="usuarios/:id" element={<UsuarioDetalle />} />
                 <Route path="usuarios/:id/editar" element={<UsuarioEditar />} />
                 <Route path="cuotas" element={<Cuotas />} />
+                <Route path="solicitudes" element={<Solicitudes />} />
                 <Route element={<SoloAdmin />}>
                   <Route path="planes" element={<Planes />} />
                   <Route path="equipo" element={<Equipo />} />

@@ -78,10 +78,23 @@ Es gratis. Una sola vez, en [Google Cloud Console](https://console.cloud.google.
 | POST | `/api/staff` | Agregar: `{ email, nombre?, rol }` (solo admin) |
 | PATCH | `/api/staff/:id` | `{ nombre?, rol?, activo? }`. `{ "activo": false }` le quita el acceso y corta sus sesiones (solo admin) |
 | DELETE | `/api/staff/:id` | Quitar del equipo (solo admin) |
+| GET | `/api/inscripcion` | **Pública.** Planes activos para el formulario de inscripción |
+| POST | `/api/inscripcion` | **Pública.** Deja una solicitud pendiente: `{ nombre, apellido, documento, telefono, email?, fechaNacimiento?, planId, comentario? }` |
+| GET | `/api/solicitudes?estado=pendiente\|aprobada\|descartada` | Solicitudes del formulario. `?conteo=1` devuelve solo cuántas hay pendientes |
+| PATCH | `/api/solicitudes/:id` | `{ accion: "aprobar", planId?, fechaAlta? }` crea el usuario; `{ accion: "descartar" }` |
 
 Los `POST`/`PATCH`/`DELETE` de `/api/plans` son solo para administradores. Cada pago guarda `registradoPor` (quién lo cargó).
 
 Errores: `{ error, details? }` con 400 (request mal formado), 403 (el rol no alcanza), 404, 409 (documento o mes duplicado) y 422 (validación, con `details` por campo).
+
+### Inscripción desde el celular
+
+`/inscripcion` es un formulario público (sin login), pensado primero para celular, para compartir por WhatsApp, redes o un QR. El cliente completa sus datos y elige un plan, y queda una **solicitud pendiente**: nunca se crea un usuario sin que alguien del equipo la apruebe en **Solicitudes** (el menú muestra cuántas hay pendientes).
+
+- Al aprobar se crea el usuario igual que con el alta del panel (se puede cambiar el plan y elegir la fecha de alta). El comentario del cliente queda en las notas.
+- Si ya existe un usuario con ese documento, la solicitud lo avisa y no se puede aprobar.
+- Si la misma persona (documento) vuelve a enviar mientras tiene una pendiente, se actualiza la misma.
+- Protecciones: hasta 5 solicitudes nuevas por hora desde la misma conexión (**429**) y un campo oculto que solo completan los robots. La respuesta no revela si la persona ya está inscripta.
 
 ### Planes
 

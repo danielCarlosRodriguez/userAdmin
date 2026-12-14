@@ -1,10 +1,11 @@
 import { ORDEN_ES, getCollections } from "../_lib/db.js";
 import { handler, HttpError, json, parseObjectId, readJson, searchParams } from "../_lib/http.js";
 import { validateMember } from "../_lib/validate.js";
-import { currentPeriodo, isPeriodo, periodoOf } from "../_lib/periodo.js";
+import { currentPeriodo, isPeriodo } from "../_lib/periodo.js";
 import { estadoCuota, pagosPorMiembro, toMember } from "../_lib/cuotas.js";
-import { mapaPlanes, planAsignable } from "../_lib/planes.js";
-import { aplicarVencimientos, nuevaPromo } from "../_lib/promos.js";
+import { mapaPlanes } from "../_lib/planes.js";
+import { aplicarVencimientos } from "../_lib/promos.js";
+import { crearMiembro } from "../_lib/miembros.js";
 
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const FILTROS_CUOTA = ["al_dia", "pendiente", "moroso"];
@@ -73,22 +74,6 @@ export const GET = handler(async (request) => {
 export const POST = handler(async (request) => {
   const data = validateMember(await readJson(request));
   const { members, plans } = await getCollections();
-  const plan = await planAsignable(plans, data.planId);
-  data.cuotaMensual = plan.precio; // la cuota la fija el plan
-  // Si el plan es una promo, arranca el mes de alta (ej. 6 meses a $600 y después pasa a Normal).
-  const promo = nuevaPromo(plan, periodoOf(data.fechaAlta));
-  const now = new Date();
-  const doc = {
-    email: null,
-    telefono: null,
-    fechaNacimiento: null,
-    notas: null,
-    ...data,
-    promos: promo ? [promo] : [],
-    estado: "activo",
-    createdAt: now,
-    updatedAt: now,
-  };
-  const { insertedId } = await members.insertOne(doc);
-  return json(toMember({ _id: insertedId, ...doc }, await mapaPlanes(plans)), 201);
+  const doc = await crearMiembro({ members, plans }, data);
+  return json(toMember(doc, await mapaPlanes(plans)), 201);
 });

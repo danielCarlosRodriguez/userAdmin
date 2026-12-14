@@ -73,6 +73,12 @@ export function lastPathSegment(request) {
   return decodeURIComponent(parts.at(-1) ?? "");
 }
 
+/** IP de quien hace el request (Vercel la manda en x-forwarded-for). */
+export function clientIp(request) {
+  const fwd = request.headers.get("x-forwarded-for");
+  return (fwd && fwd.split(",")[0].trim()) || request.headers.get("x-real-ip") || "local";
+}
+
 export function searchParams(request) {
   return new URL(request.url).searchParams;
 }

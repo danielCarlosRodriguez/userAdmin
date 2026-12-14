@@ -51,6 +51,10 @@ function ensureIndexes(db) {
       db.collection("payments").createIndex({ periodo: 1 }),
       // Equipo (staff): un integrante por email (ver emailKey en auth.js).
       db.collection("staff").createIndex({ emailKey: 1 }, { unique: true }),
+      // Solicitudes de inscripción desde el formulario público (/inscripcion).
+      db.collection("solicitudes").createIndex({ estado: 1, createdAt: -1 }),
+      db.collection("solicitudes").createIndex({ ip: 1, createdAt: -1 }),
+      db.collection("solicitudes").createIndex({ documento: 1, estado: 1 }),
     ]).catch((err) => {
       indexesReady = undefined;
       throw err;
@@ -67,5 +71,6 @@ export async function getCollections() {
     payments: db.collection("payments"),
     plans: db.collection("plans"),
     staff: db.collection("staff"),
+    solicitudes: db.collection("solicitudes"),
   };
 }
