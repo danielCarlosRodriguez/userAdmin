@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Banknote, CircleCheck, Search, Undo2, Users } from "lucide-react";
+import { Banknote, CircleCheck, Pencil, Search, Undo2, Users } from "lucide-react";
 import Button from "../components/ui/Button.jsx";
 import Card from "../components/ui/Card.jsx";
 import DataTable from "../components/ui/DataTable.jsx";
@@ -12,6 +12,7 @@ import { LoadingBlock } from "../components/ui/Spinner.jsx";
 import MesSelector from "../components/cuotas/MesSelector.jsx";
 import RegistrarPagoModal from "../components/cuotas/RegistrarPagoModal.jsx";
 import AnularPagoModal from "../components/cuotas/AnularPagoModal.jsx";
+import EditarPagoModal from "../components/cuotas/EditarPagoModal.jsx";
 import { cn } from "../lib/cn.js";
 import { formatDocumento, formatFecha, formatMonto, periodoActual } from "../lib/format.js";
 import { useApi } from "../lib/useApi.js";
@@ -32,6 +33,7 @@ export default function Cuotas() {
   const [buscar, setBuscar] = useState("");
   const [registrar, setRegistrar] = useState(null); // usuario a cobrar
   const [anular, setAnular] = useState(null); // { pago, nombre }
+  const [editar, setEditar] = useState(null); // { pago, nombre }
 
   const { data, error, loading, reload } = useApi(`/summary?periodo=${periodo}`);
 
@@ -92,9 +94,14 @@ export default function Cuotas() {
       align: "right",
       render: (u) =>
         u.pagoDelMes ? (
-          <Button variant="ghost" size="sm" icon={Undo2} onClick={() => setAnular({ pago: u.pagoDelMes, nombre: `${u.nombre} ${u.apellido}` })}>
-            Anular
-          </Button>
+          <div className="flex justify-end gap-1">
+            <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditar({ pago: u.pagoDelMes, nombre: `${u.nombre} ${u.apellido}` })}>
+              Editar
+            </Button>
+            <Button variant="ghost" size="sm" icon={Undo2} onClick={() => setAnular({ pago: u.pagoDelMes, nombre: `${u.nombre} ${u.apellido}` })}>
+              Anular
+            </Button>
+          </div>
         ) : (
           <Button variant="secondary" size="sm" icon={Banknote} onClick={() => setRegistrar(u)}>
             Registrar pago
@@ -187,6 +194,7 @@ export default function Cuotas() {
         <RegistrarPagoModal key={`${registrar.id}-${periodo}`} usuario={registrar} periodo={periodo} onClose={() => setRegistrar(null)} onSaved={reload} />
       )}
       {anular && <AnularPagoModal pago={anular.pago} nombre={anular.nombre} onClose={() => setAnular(null)} onSaved={reload} />}
+      {editar && <EditarPagoModal key={editar.pago.id} pago={editar.pago} nombre={editar.nombre} onClose={() => setEditar(null)} onSaved={reload} />}
     </>
   );
 }

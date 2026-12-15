@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { Banknote, ChevronLeft, ChevronRight, Pencil, RotateCcw, Undo2, UserX } from "lucide-react";
 import RegistrarPagoModal from "../../components/cuotas/RegistrarPagoModal.jsx";
 import AnularPagoModal from "../../components/cuotas/AnularPagoModal.jsx";
+import EditarPagoModal from "../../components/cuotas/EditarPagoModal.jsx";
 import PlanChip from "../../components/planes/PlanChip.jsx";
 import Button from "../../components/ui/Button.jsx";
 import Card from "../../components/ui/Card.jsx";
@@ -123,6 +124,7 @@ export default function UsuarioDetalle() {
   const [confirmarBaja, setConfirmarBaja] = useState(false);
   const [registrar, setRegistrar] = useState(false);
   const [anular, setAnular] = useState(null);
+  const [editar, setEditar] = useState(null);
   const [guardando, setGuardando] = useState(false);
 
   async function cambiarEstado(estado) {
@@ -158,9 +160,14 @@ export default function UsuarioDetalle() {
       mobile: "action",
       align: "right",
       render: (p) => (
-        <Button variant="ghost" size="sm" icon={Undo2} onClick={() => setAnular(p)} aria-label={`Anular pago de ${formatPeriodo(p.periodo)}`}>
-          Anular
-        </Button>
+        <div className="flex justify-end gap-1">
+          <Button variant="ghost" size="sm" icon={Pencil} onClick={() => setEditar(p)} aria-label={`Editar pago de ${formatPeriodo(p.periodo)}`}>
+            Editar
+          </Button>
+          <Button variant="ghost" size="sm" icon={Undo2} onClick={() => setAnular(p)} aria-label={`Anular pago de ${formatPeriodo(p.periodo)}`}>
+            Anular
+          </Button>
+        </div>
       ),
     },
   ];
@@ -261,6 +268,7 @@ export default function UsuarioDetalle() {
         <RegistrarPagoModal usuario={u} periodo={mesPropuesto} onClose={() => setRegistrar(false)} onSaved={reload} />
       )}
       {anular && <AnularPagoModal pago={anular} nombre={`${u.nombre} ${u.apellido}`} onClose={() => setAnular(null)} onSaved={reload} />}
+      {editar && <EditarPagoModal key={editar.id} pago={editar} nombre={`${u.nombre} ${u.apellido}`} onClose={() => setEditar(null)} onSaved={reload} />}
 
       <Modal
         open={confirmarBaja}

@@ -226,6 +226,26 @@ export function validateSolicitud(body) {
   return { ...datos, comentario };
 }
 
+/** Edición de un pago ya registrado: mes, monto, fecha, medio y nota (el usuario no cambia). */
+export function validatePaymentEdit(body) {
+  const errors = {};
+  const out = {};
+
+  if (!isPeriodo(body.periodo)) errors.periodo = "Período inválido (AAAA-MM)";
+  else out.periodo = body.periodo;
+
+  out.monto = money(body.monto, { required: true, min: 0.01, label: "Monto" }, errors, "monto");
+  out.fechaPago = fecha(body.fechaPago, { required: true, label: "Fecha de pago", noFutura: true }, errors, "fechaPago");
+
+  if (!MEDIOS_PAGO.includes(body.medio)) errors.medio = "Medio de pago inválido";
+  else out.medio = body.medio;
+
+  out.nota = text(body.nota, { max: 300, label: "Nota" }, errors, "nota");
+
+  if (Object.keys(errors).length) throw new HttpError(422, "Datos inválidos", errors);
+  return out;
+}
+
 export function validatePayment(body) {
   const errors = {};
   const out = {};
